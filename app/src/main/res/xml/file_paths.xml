@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Uygulama içi dosya depolama alanı -->
+    <files-path
+        name="item_images"
+        path="item_images/" />
+
+    <!-- Geçici dosyalar için cache dizini -->
+    <cache-path
+        name="cache_images"
+        path="." />
+
+    <!-- Uygulama files klasörü -->
+    <files-path name="files" path="." />
+
+    <!-- Uygulama external files klasörü (exports için) -->
+    <external-files-path name="external_files" path="." />
+
+    <!-- External cache klasörü -->
+    <external-cache-path name="external_cache" path="." />
+
+    <!-- External path (genel dosyalar) -->
+    <external-path name="external" path="." />
+
+    <!-- Documents klasörü -->
+    <external-path name="documents" path="Documents/" />
+
+    <!-- DOSayim klasörü -->
+    <external-path name="dosayim" path="Documents/DOSayim/" />
+</paths>

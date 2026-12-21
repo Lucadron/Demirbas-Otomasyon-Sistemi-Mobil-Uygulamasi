@@ -1,0 +1,9 @@
+<resources>
+    <string name="app_name">DOS SAYIM</string>
+    <string name="home">Ana Sayfa</string>
+    <string name="scanner">Barkod Okuyucu</string>
+    <string name="settings">Ayarlar</string>
+    <string name="permission_required">İzin Gerekli</string>
+    <string name="camera_permission_required">Barkod okumak için kamera izni gereklidir.</string>
+    <string name="grant_permission">İzin Ver</string>
+</resources>
