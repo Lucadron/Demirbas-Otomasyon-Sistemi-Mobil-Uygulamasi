@@ -10,7 +10,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -47,7 +47,7 @@ fun LokasyonYonetimScreen(
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
                         Icon(
-                            imageVector = Icons.Default.Home,
+                            imageVector = Icons.Rounded.Home,
                             contentDescription = "Ana Sayfa"
                         )
                     }
@@ -61,7 +61,7 @@ fun LokasyonYonetimScreen(
                         }
                     ) {
                         Icon(
-                            imageVector = Icons.Default.FileDownload,
+                            imageVector = Icons.Rounded.FileDownload,
                             contentDescription = "Excel'den İçe Aktar"
                         )
                     }
@@ -71,13 +71,13 @@ fun LokasyonYonetimScreen(
                         }
                     ) {
                         Icon(
-                            imageVector = Icons.Default.FileUpload,
+                            imageVector = Icons.Rounded.FileUpload,
                             contentDescription = "Excel'e Dışa Aktar"
                         )
                     }
                     IconButton(onClick = { showAddDialog = true }) {
                         Icon(
-                            imageVector = Icons.Default.Add,
+                            imageVector = Icons.Rounded.Add,
                             contentDescription = "Yeni Lokasyon"
                         )
                     }
@@ -89,7 +89,7 @@ fun LokasyonYonetimScreen(
                 onClick = { showAddDialog = true }
             ) {
                 Icon(
-                    imageVector = Icons.Default.Add,
+                    imageVector = Icons.Rounded.Add,
                     contentDescription = "Yeni Lokasyon"
                 )
             }
@@ -107,7 +107,7 @@ fun LokasyonYonetimScreen(
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Icon(
-                        imageVector = Icons.Default.LocationOn,
+                        imageVector = Icons.Rounded.LocationOn,
                         contentDescription = null,
                         modifier = Modifier.size(64.dp),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant
@@ -171,7 +171,7 @@ fun LokasyonYonetimScreen(
             onDismissRequest = { showDeleteDialog = null },
             icon = {
                 Icon(
-                    imageVector = Icons.Default.Delete,
+                    imageVector = Icons.Rounded.Delete,
                     contentDescription = null
                 )
             },
@@ -218,7 +218,7 @@ fun LokasyonYonetimScreen(
             onDismissRequest = { viewModel.clearExcelMessage() },
             icon = {
                 Icon(
-                    imageVector = if (excelState.isError) Icons.Default.Error else Icons.Default.CheckCircle,
+                    imageVector = if (excelState.isError) Icons.Rounded.Error else Icons.Rounded.CheckCircle,
                     contentDescription = null,
                     tint = if (excelState.isError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
                 )
@@ -250,7 +250,7 @@ private fun LokasyonItem(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Icon(
-                imageVector = Icons.Default.LocationOn,
+                imageVector = Icons.Rounded.LocationOn,
                 contentDescription = null,
                 modifier = Modifier.size(40.dp),
                 tint = MaterialTheme.colorScheme.primary
@@ -277,14 +277,14 @@ private fun LokasyonItem(
 
             IconButton(onClick = { onEdit(lokasyon) }) {
                 Icon(
-                    imageVector = Icons.Default.Edit,
+                    imageVector = Icons.Rounded.Edit,
                     contentDescription = "Düzenle"
                 )
             }
 
             IconButton(onClick = { onDelete(lokasyon) }) {
                 Icon(
-                    imageVector = Icons.Default.Delete,
+                    imageVector = Icons.Rounded.Delete,
                     contentDescription = "Sil",
                     tint = MaterialTheme.colorScheme.error
                 )
@@ -309,7 +309,7 @@ private fun LokasyonDialog(
         onDismissRequest = onDismiss,
         icon = {
             Icon(
-                imageVector = Icons.Default.LocationOn,
+                imageVector = Icons.Rounded.LocationOn,
                 contentDescription = null
             )
         },

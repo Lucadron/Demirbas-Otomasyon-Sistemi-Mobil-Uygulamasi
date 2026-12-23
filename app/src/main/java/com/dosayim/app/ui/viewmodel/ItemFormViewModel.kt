@@ -50,6 +50,7 @@ data class ItemFormState(
     val isSerialChecking: Boolean = true,
     val existingItem: ItemEntity? = null,
     val customerMatches: List<CustomerDataEntity> = emptyList(),
+    val sourceCustomer: CustomerDataEntity? = null,
     val acceptedKey: String = ""
 ) {
     val isDuplicateSerial get() = existingItem != null
@@ -65,6 +66,17 @@ data class ItemFormState(
             customerMatches = if (key == acceptedKey) emptyList() else index?.customers(key).orEmpty(),
             isDuplicateBarcode = index?.barcodeUsed(barkod, id) == true
         )
+    }
+
+    companion object {
+        fun fromCustomer(row: CustomerDataEntity): ItemFormState {
+            val source = row.capitalized()
+            // The customer barcode identifies the plate. The inventory tag is scanned separately.
+            return ItemFormState(
+                seriNo = source.barkod.ifBlank { source.seriNo },
+                sourceCustomer = source
+            ).fillFrom(source)
+        }
     }
 
     fun fillFrom(row: CustomerDataEntity): ItemFormState {
@@ -93,10 +105,11 @@ data class AiRecognitionState(
 class ItemFormViewModel(
     private val itemRepository: ItemRepository,
     private val context: Context,
-    private val customerDataRepository: CustomerDataRepository? = null
+    private val customerDataRepository: CustomerDataRepository? = null,
+    customerId: Int = -1
 ) : ViewModel() {
 
-    private val _formState = MutableStateFlow(ItemFormState())
+    private val _formState = MutableStateFlow(ItemFormState(isLoading = customerId > 0))
     val formState: StateFlow<ItemFormState> = _formState.asStateFlow()
 
     // ---- Yapay Zeka (Gemini) cihaz tanımlama durumu ----
@@ -109,6 +122,18 @@ class ItemFormViewModel(
     private var index: PlateIndex? = null
 
     init {
+        // Load once per navigation entry. Recomposition and rotation must not reset edits.
+        if (customerId > 0) viewModelScope.launch {
+            try {
+                val row = customerDataRepository?.getCustomerById(customerId)
+                _formState.value = if (row == null) ItemFormState(errorMessage = "MÜŞTERİ KAYDI BULUNAMADI").checked(index)
+                    else ItemFormState.fromCustomer(row).checked(index)
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                _formState.value = ItemFormState(errorMessage = "MÜŞTERİ KAYDI AÇILAMADI").checked(index)
+            }
+        }
         viewModelScope.launch {
             try {
                 combine(itemRepository.allItems, customerDataRepository?.allCustomers ?: flowOf(emptyList())) {
@@ -137,7 +162,9 @@ class ItemFormViewModel(
     fun onMarkaChanged(value: String) = edit { copy(marka = value.caps()) }
     fun onModelChanged(value: String) = edit { copy(model = value.caps()) }
     fun onSeriNoChanged(value: String) = edit {
-        copy(seriNo = value.caps(), acceptedKey = acceptedKey.takeIf { it == value.codeKey() }.orEmpty())
+        val samePlate = value.codeKey() == acceptedKey
+        copy(seriNo = value.caps(), acceptedKey = if (samePlate) acceptedKey else "",
+            sourceCustomer = sourceCustomer.takeIf { samePlate })
     }
     fun onBarkodChanged(value: String) {
         val number = if (value.isEmpty()) 0L else value.toLongOrNull() ?: return

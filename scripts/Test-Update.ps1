@@ -1,7 +1,7 @@
 param(
     [Parameter(Mandatory)][string]$BuildTools,
     [Parameter(Mandatory)][string]$PreviousApk,
-    [string]$NewApk = "dist/DOS-Sayim-2.0.0.apk"
+    [string]$NewApk = "dist/DOS-Sayim-2.1.0.apk"
 )
 $ErrorActionPreference = 'Stop'
 

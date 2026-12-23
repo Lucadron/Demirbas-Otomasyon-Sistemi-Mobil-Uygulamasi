@@ -10,10 +10,10 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowDropDown
-import androidx.compose.material.icons.filled.Clear
-import androidx.compose.material.icons.filled.Mic
-import androidx.compose.material.icons.filled.QrCodeScanner
+import androidx.compose.material.icons.rounded.ArrowDropDown
+import androidx.compose.material.icons.rounded.Clear
+import androidx.compose.material.icons.rounded.Mic
+import androidx.compose.material.icons.rounded.QrCodeScanner
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -105,7 +105,7 @@ fun AutocompleteTextField(
                             }
                         ) {
                             Icon(
-                                imageVector = Icons.Default.QrCodeScanner,
+                                imageVector = Icons.Rounded.QrCodeScanner,
                                 contentDescription = "QR/Barcode Tara",
                                 tint = MaterialTheme.colorScheme.secondary
                             )
@@ -120,7 +120,7 @@ fun AutocompleteTextField(
                             }
                         ) {
                             Icon(
-                                imageVector = Icons.Default.Mic,
+                                imageVector = Icons.Rounded.Mic,
                                 contentDescription = "Sesli Girdi",
                                 tint = MaterialTheme.colorScheme.tertiary
                             )
@@ -136,7 +136,7 @@ fun AutocompleteTextField(
                             }
                         ) {
                             Icon(
-                                imageVector = Icons.Default.Clear,
+                                imageVector = Icons.Rounded.Clear,
                                 contentDescription = "Temizle",
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -150,7 +150,7 @@ fun AutocompleteTextField(
                         }
                     ) {
                         Icon(
-                            imageVector = Icons.Default.ArrowDropDown,
+                            imageVector = Icons.Rounded.ArrowDropDown,
                             contentDescription = if (expanded) "Kapat" else "Aç",
                             tint = MaterialTheme.colorScheme.primary
                         )

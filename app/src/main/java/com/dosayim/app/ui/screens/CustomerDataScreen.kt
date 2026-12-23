@@ -3,6 +3,11 @@ package com.dosayim.app.ui.screens
 import com.dosayim.app.ui.components.RecordField
 import com.dosayim.app.ui.components.RecordText
 import android.content.Intent
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Divider
+import androidx.compose.material.icons.rounded.*
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -22,18 +27,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.DeleteSweep
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.Error
-import androidx.compose.material.icons.filled.FileDownload
-import androidx.compose.material.icons.filled.FileUpload
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Inventory2
-import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
@@ -57,7 +51,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.dosayim.app.data.entity.CustomerDataEntity
 import com.dosayim.app.data.entity.matches
-import androidx.compose.material3.CardDefaults
 import com.dosayim.app.data.repository.CustomerDataRepository
 import com.dosayim.app.ui.viewmodel.CustomerDataViewModel
 import com.dosayim.app.ui.viewmodel.CustomerDataViewModelFactory
@@ -66,6 +59,7 @@ import com.dosayim.app.ui.viewmodel.CustomerDataViewModelFactory
 @Composable
 fun CustomerDataScreen(
     customerDataRepository: CustomerDataRepository,
+    onCreateFromCustomer: (Int) -> Unit,
     onNavigateBack: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -103,7 +97,7 @@ fun CustomerDataScreen(
                 title = { RecordText("MÜŞTERİ KAYITLARI", style = MaterialTheme.typography.titleSmall) },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
-                        Icon(Icons.Default.Home, contentDescription = "Ana Sayfa")
+                        Icon(Icons.Rounded.ArrowBack, contentDescription = "GERİ")
                     }
                 },
                 actions = {
@@ -114,11 +108,11 @@ fun CustomerDataScreen(
                                 "application/vnd.ms-excel", "text/csv", "text/comma-separated-values", "text/plain")
                         )
                     }) {
-                        Icon(Icons.Default.FileDownload, contentDescription = "EXCEL VEYA CSV İÇE AKTAR")
+                        Icon(Icons.Rounded.FileDownload, contentDescription = "EXCEL VEYA CSV İÇE AKTAR")
                     }
                     // Excel'e Al (dışa aktarma)
                     IconButton(onClick = { viewModel.exportToExcel { startShare(it) } }) {
-                        Icon(Icons.Default.FileUpload, contentDescription = "Excel'e Al (Dışa)")
+                        Icon(Icons.Rounded.FileUpload, contentDescription = "Excel'e Al (Dışa)")
                     }
                     // Tümünü Sil
                     IconButton(
@@ -126,7 +120,7 @@ fun CustomerDataScreen(
                         enabled = state.items.isNotEmpty()
                     ) {
                         Icon(
-                            Icons.Default.DeleteSweep,
+                            Icons.Rounded.DeleteSweep,
                             contentDescription = "Tümünü Sil",
                             tint = if (state.items.isNotEmpty()) MaterialTheme.colorScheme.error
                             else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
@@ -140,7 +134,7 @@ fun CustomerDataScreen(
                 editing = null
                 showForm = true
             }) {
-                Icon(Icons.Default.Add, contentDescription = "Yeni Kayıt")
+                Icon(Icons.Rounded.Add, contentDescription = "Yeni Kayıt")
             }
         }
     ) { padding ->
@@ -150,8 +144,12 @@ fun CustomerDataScreen(
                 .padding(padding)
         ) {
             RecordField(value = query, onValueChange = { query = it },
-                label = { RecordText("PLAKA, CARİ KOD VEYA ÜRÜN ARA") },
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp))
+                label = { RecordText("PLAKA, CARİ KOD VEYA ÜRÜN") },
+                trailingIcon = {
+                    if (query.isEmpty()) Icon(Icons.Rounded.Search, null)
+                    else IconButton(onClick = { query = "" }) { Icon(Icons.Rounded.Close, "ARAMAYI TEMİZLE") }
+                },
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp))
             RecordText("${results.size} KAYIT", Modifier.padding(start = 16.dp, top = 10.dp),
                 style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
             when {
@@ -168,7 +166,7 @@ fun CustomerDataScreen(
                         verticalArrangement = Arrangement.Center
                     ) {
                         Icon(
-                            Icons.Default.Inventory2,
+                            Icons.Rounded.Inventory2,
                             contentDescription = null,
                             modifier = Modifier.size(64.dp),
                             tint = MaterialTheme.colorScheme.onSurfaceVariant
@@ -184,12 +182,13 @@ fun CustomerDataScreen(
                 else -> {
                     LazyColumn(
                         modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(12.dp, 12.dp, 12.dp, 92.dp),
+                        contentPadding = PaddingValues(16.dp, 12.dp, 16.dp, 92.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         items(results, key = { it.id }) { item ->
                             CustomerCard(
                                 item = item,
+                                onCreate = { onCreateFromCustomer(item.id) },
                                 onEdit = {
                                     editing = item
                                     showForm = true
@@ -227,7 +226,7 @@ fun CustomerDataScreen(
     itemToDelete?.let { item ->
         AlertDialog(
             onDismissRequest = { itemToDelete = null },
-            icon = { Icon(Icons.Default.Delete, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
+            icon = { Icon(Icons.Rounded.Delete, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
             title = { RecordText("Kaydı Sil") },
             text = { RecordText("\"${item.urunAdi}\" (${item.barkod}) kaydını silmek istediğinize emin misiniz?") },
             confirmButton = {
@@ -246,7 +245,7 @@ fun CustomerDataScreen(
     if (showDeleteAll) {
         AlertDialog(
             onDismissRequest = { showDeleteAll = false },
-            icon = { Icon(Icons.Default.DeleteSweep, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
+            icon = { Icon(Icons.Rounded.DeleteSweep, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
             title = { RecordText("Tümünü Sil") },
             text = { RecordText("Tüm müşteri verileri kalıcı olarak silinecek. Emin misiniz?") },
             confirmButton = {
@@ -281,7 +280,7 @@ fun CustomerDataScreen(
             onDismissRequest = { viewModel.clearMessage() },
             icon = {
                 Icon(
-                    imageVector = if (state.isError) Icons.Default.Error else Icons.Default.CheckCircle,
+                    imageVector = if (state.isError) Icons.Rounded.Error else Icons.Rounded.CheckCircle,
                     contentDescription = null,
                     tint = if (state.isError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
                 )
@@ -298,53 +297,58 @@ fun CustomerDataScreen(
 @Composable
 private fun CustomerCard(
     item: CustomerDataEntity,
+    onCreate: () -> Unit,
     onEdit: () -> Unit,
     onDelete: () -> Unit
 ) {
-    Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(12.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                RecordText(
-                    text = item.urunAdi.ifBlank { "(Ürün adı yok)" },
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold
-                )
-                Spacer(Modifier.height(2.dp))
-                RecordText(
-                    text = "Plaka / Barkod: ${item.barkod.ifBlank { "-" }}",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.primary
-                )
-                if (item.cariKod.isNotBlank()) {
-                    RecordText("CARİ KOD  ${item.cariKod}", style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.SemiBold)
+    val colors = MaterialTheme.colorScheme
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(20.dp),
+        color = colors.surface,
+        border = androidx.compose.foundation.BorderStroke(1.dp, colors.outlineVariant)
+    ) {
+        Column(Modifier.clickable(onClickLabel = "KAYIT EKLE FORMUNU AÇ", onClick = onCreate)) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Surface(shape = RoundedCornerShape(9.dp), color = colors.primaryContainer,
+                        modifier = Modifier.weight(1f, fill = false)) {
+                        Row(Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Rounded.Pin, null, Modifier.size(18.dp))
+                            Spacer(Modifier.width(6.dp))
+                            RecordText(item.barkod.ifBlank { item.seriNo.ifBlank { "PLAKA YOK" } },
+                                fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleSmall)
+                        }
+                    }
+                    Spacer(Modifier.width(12.dp))
+                    RecordText("${item.adet} ADET", style = MaterialTheme.typography.labelMedium,
+                        color = colors.onSurfaceVariant)
                 }
-                val detay = listOfNotNull(
-                    item.seriNo.takeIf { it.isNotBlank() }?.let { "SERİ NO: $it" },
-                    item.kategori.takeIf { it.isNotBlank() },
-                    item.marka.takeIf { it.isNotBlank() },
-                    item.model.takeIf { it.isNotBlank() },
-                    item.lokasyonNo.takeIf { it.isNotBlank() }?.let { "Lok: $it" },
-                    item.zimmet.takeIf { it.isNotBlank() }?.let { "Zimmet: $it" }
-                ).joinToString(" • ")
-                if (detay.isNotBlank()) {
-                    RecordText(
-                        text = detay,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+                RecordText(item.urunAdi.ifBlank { "ÜRÜN ADI YOK" },
+                    style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                val details = listOf(item.kategori, item.marka, item.model).filter { it.isNotBlank() }
+                if (details.isNotEmpty()) RecordText(details.joinToString(" • "),
+                    style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
+                val fields = listOf("CARİ KOD" to item.cariKod, "SERİ NO" to item.seriNo,
+                    "LOKASYON" to item.lokasyonNo, "ZİMMET" to item.zimmet)
+                fields.forEach { (label, value) ->
+                    if (value.isNotBlank()) Row {
+                        RecordText(label, Modifier.width(88.dp), style = MaterialTheme.typography.labelMedium,
+                            color = colors.onSurfaceVariant)
+                        RecordText(value, Modifier.weight(1f), style = MaterialTheme.typography.bodySmall,
+                            fontWeight = FontWeight.SemiBold)
+                    }
                 }
             }
-            IconButton(onClick = onEdit) {
-                Icon(Icons.Default.Edit, contentDescription = "Düzenle")
-            }
-            IconButton(onClick = onDelete) {
-                Icon(Icons.Default.Delete, contentDescription = "Sil", tint = MaterialTheme.colorScheme.error)
+            Divider(color = colors.outlineVariant)
+            Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+                verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Rounded.PostAdd, null, Modifier.size(22.dp), tint = colors.primary)
+                RecordText("KAYIT EKLE", Modifier.weight(1f).padding(start = 8.dp),
+                    color = colors.primary, style = MaterialTheme.typography.labelLarge)
+                IconButton(onClick = onEdit) { Icon(Icons.Rounded.Edit, "MÜŞTERİ KAYDINI DÜZENLE") }
+                IconButton(onClick = onDelete) { Icon(Icons.Rounded.DeleteOutline, "MÜŞTERİ KAYDINI SİL", tint = colors.error) }
             }
         }
     }
@@ -402,7 +406,7 @@ private fun CustomerFormDialog(
                 )
                 RecordField(
                     value = barkod, onValueChange = { barkod = it },
-                    label = { RecordText("PLAKA / BARKOD") }, singleLine = true, modifier = Modifier.fillMaxWidth()
+                    plateInput = true, label = { RecordText("PLAKA / BARKOD") }, singleLine = true, modifier = Modifier.fillMaxWidth()
                 )
                 RecordField(
                     value = adet,

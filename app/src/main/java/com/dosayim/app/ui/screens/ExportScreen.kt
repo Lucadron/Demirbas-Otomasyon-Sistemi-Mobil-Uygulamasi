@@ -14,7 +14,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -166,7 +166,7 @@ fun ExportScreen(
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
                         Icon(
-                            imageVector = Icons.Default.Home,
+                            imageVector = Icons.Rounded.Home,
                             contentDescription = "Ana Sayfa"
                         )
                     }
@@ -186,7 +186,7 @@ fun ExportScreen(
         ) {
             // İkon ve Başlık
             Icon(
-                imageVector = Icons.Default.CloudUpload,
+                imageVector = Icons.Rounded.CloudUpload,
                 contentDescription = null,
                 modifier = Modifier.size(80.dp),
                 tint = MaterialTheme.colorScheme.primary
@@ -246,7 +246,7 @@ fun ExportScreen(
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(
-                                imageVector = Icons.Default.Warning,
+                                imageVector = Icons.Rounded.Warning,
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.error
                             )
@@ -285,7 +285,7 @@ fun ExportScreen(
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(
-                            imageVector = Icons.Default.FilterList,
+                            imageVector = Icons.Rounded.FilterList,
                             contentDescription = null,
                             modifier = Modifier.size(20.dp),
                             tint = MaterialTheme.colorScheme.primary
@@ -362,7 +362,7 @@ fun ExportScreen(
                 enabled = hasPermission && !exportState.isExporting && !exportState.isCompressingImages
             ) {
                 Icon(
-                    imageVector = Icons.Default.Archive,
+                    imageVector = Icons.Rounded.Archive,
                     contentDescription = null,
                     modifier = Modifier.size(24.dp)
                 )
@@ -395,7 +395,7 @@ fun ExportScreen(
                 enabled = hasPermission && !exportState.isExporting && !exportState.isCompressingImages
             ) {
                 Icon(
-                    imageVector = Icons.Default.Description,
+                    imageVector = Icons.Rounded.Description,
                     contentDescription = null,
                     modifier = Modifier.size(20.dp)
                 )
@@ -428,7 +428,7 @@ fun ExportScreen(
                 enabled = hasPermission && !exportState.isExporting && !exportState.isCompressingImages
             ) {
                 Icon(
-                    imageVector = Icons.Default.Image,
+                    imageVector = Icons.Rounded.Image,
                     contentDescription = null,
                     modifier = Modifier.size(20.dp)
                 )
@@ -452,7 +452,7 @@ fun ExportScreen(
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(
-                            imageVector = Icons.Default.Info,
+                            imageVector = Icons.Rounded.Info,
                             contentDescription = null,
                             modifier = Modifier.size(20.dp),
                             tint = MaterialTheme.colorScheme.primary
@@ -498,7 +498,7 @@ fun ExportScreen(
                     .height(50.dp)
             ) {
                 Icon(
-                    imageVector = Icons.Default.ArrowBack,
+                    imageVector = Icons.Rounded.ArrowBack,
                     contentDescription = null,
                     modifier = Modifier.size(20.dp)
                 )

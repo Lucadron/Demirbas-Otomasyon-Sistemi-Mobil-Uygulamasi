@@ -13,7 +13,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -94,13 +94,13 @@ fun BulkManagementScreen(
                 },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
-                        Icon(Icons.Default.Home, contentDescription = "Ana Sayfa")
+                        Icon(Icons.Rounded.Home, contentDescription = "Ana Sayfa")
                     }
                 },
                 actions = {
                     // Yeni Kayıt Ekle butonu
                     IconButton(onClick = onAddItem) {
-                        Icon(Icons.Default.Add, "Yeni Kayıt")
+                        Icon(Icons.Rounded.Add, "Yeni Kayıt")
                     }
                 }
             )
@@ -150,12 +150,12 @@ fun BulkManagementScreen(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         if (lokasyonText.isNotEmpty()) {
                             IconButton(onClick = { lokasyonText = ""; viewModel.clearSearch() }) {
-                                Icon(Icons.Default.Clear, contentDescription = "Aramayı Temizle")
+                                Icon(Icons.Rounded.Clear, contentDescription = "Aramayı Temizle")
                             }
                         }
                         IconButton(onClick = { showLokasyonScanner = true }) {
                             Icon(
-                                imageVector = Icons.Default.QrCodeScanner,
+                                imageVector = Icons.Rounded.QrCodeScanner,
                                 contentDescription = "Barkod Okut",
                                 tint = MaterialTheme.colorScheme.primary
                             )
@@ -185,7 +185,7 @@ fun BulkManagementScreen(
                     },
                     modifier = Modifier.weight(1f)
                 ) {
-                    Icon(Icons.Default.Search, null, modifier = Modifier.size(20.dp))
+                    Icon(Icons.Rounded.Search, null, modifier = Modifier.size(20.dp))
                     Spacer(Modifier.width(4.dp))
                     RecordText("Bul")
                 }
@@ -199,7 +199,7 @@ fun BulkManagementScreen(
                     },
                     modifier = Modifier.weight(1f)
                 ) {
-                    Icon(Icons.Default.Clear, null, modifier = Modifier.size(20.dp))
+                    Icon(Icons.Rounded.Clear, null, modifier = Modifier.size(20.dp))
                     Spacer(Modifier.width(4.dp))
                     RecordText("Temizle")
                 }
@@ -217,7 +217,7 @@ fun BulkManagementScreen(
                     contentPadding = PaddingValues(horizontal = 6.dp),
                     modifier = Modifier.weight(1f)
                 ) {
-                    Icon(Icons.Default.ManageSearch, null, modifier = Modifier.size(18.dp))
+                    Icon(Icons.Rounded.ManageSearch, null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(4.dp))
                     RecordText(
                         "Detaylı",
@@ -236,7 +236,7 @@ fun BulkManagementScreen(
                     contentPadding = PaddingValues(horizontal = 6.dp),
                     modifier = Modifier.weight(1f)
                 ) {
-                    Icon(Icons.Default.DeleteSweep, null, modifier = Modifier.size(18.dp))
+                    Icon(Icons.Rounded.DeleteSweep, null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(4.dp))
                     RecordText(
                         "Toplu Sil",
@@ -252,7 +252,7 @@ fun BulkManagementScreen(
                     contentPadding = PaddingValues(horizontal = 6.dp),
                     modifier = Modifier.weight(1f)
                 ) {
-                    Icon(Icons.Default.Edit, null, modifier = Modifier.size(18.dp))
+                    Icon(Icons.Rounded.Edit, null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(4.dp))
                     RecordText(
                         "Düzenle",
@@ -282,7 +282,7 @@ fun BulkManagementScreen(
                     ) {
                         RecordText(message, color = MaterialTheme.colorScheme.onPrimaryContainer)
                         IconButton(onClick = { viewModel.clearMessages() }) {
-                            Icon(Icons.Default.Close, "Kapat", tint = MaterialTheme.colorScheme.onPrimaryContainer)
+                            Icon(Icons.Rounded.Close, "Kapat", tint = MaterialTheme.colorScheme.onPrimaryContainer)
                         }
                     }
                 }
@@ -305,7 +305,7 @@ fun BulkManagementScreen(
                     ) {
                         RecordText(message, color = MaterialTheme.colorScheme.onErrorContainer)
                         IconButton(onClick = { viewModel.clearMessages() }) {
-                            Icon(Icons.Default.Close, "Kapat", tint = MaterialTheme.colorScheme.onErrorContainer)
+                            Icon(Icons.Rounded.Close, "Kapat", tint = MaterialTheme.colorScheme.onErrorContainer)
                         }
                     }
                 }
@@ -401,7 +401,7 @@ fun BulkManagementScreen(
     itemToDelete?.let { item ->
         AlertDialog(
             onDismissRequest = { itemToDelete = null },
-            icon = { Icon(Icons.Default.Warning, null, tint = MaterialTheme.colorScheme.error) },
+            icon = { Icon(Icons.Rounded.Warning, null, tint = MaterialTheme.colorScheme.error) },
             title = { RecordText("Kaydı Sil") },
             text = {
                 RecordText(
@@ -464,8 +464,8 @@ private fun RecordCard(item: ItemEntity, query: String, onEdit: () -> Unit, onDe
                     RecordText("BARKOD  ${item.barkod}   •   ADET  ${item.adet}",
                         style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
                 }
-                IconButton(onClick = onEdit) { Icon(Icons.Default.Edit, "DÜZENLE") }
-                IconButton(onClick = onDelete) { Icon(Icons.Default.Delete, "SİL", tint = MaterialTheme.colorScheme.error) }
+                IconButton(onClick = onEdit) { Icon(Icons.Rounded.Edit, "DÜZENLE") }
+                IconButton(onClick = onDelete) { Icon(Icons.Rounded.Delete, "SİL", tint = MaterialTheme.colorScheme.error) }
             }
             if (item.seriNo.isNotBlank()) RecordText("PLAKA / SERİ NO  ${item.seriNo}", fontWeight = FontWeight.SemiBold)
             val info = listOf(item.kategori, item.marka, item.model).filter { it.isNotBlank() }.joinToString(" • ")
@@ -517,7 +517,7 @@ fun PaginationControls(
                 enabled = currentPage > 0
             ) {
                 Icon(
-                    Icons.Default.KeyboardDoubleArrowLeft,
+                    Icons.Rounded.KeyboardDoubleArrowLeft,
                     contentDescription = "İlk Sayfa",
                     tint = if (currentPage > 0) MaterialTheme.colorScheme.primary
                            else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
@@ -532,7 +532,7 @@ fun PaginationControls(
                 enabled = currentPage > 0
             ) {
                 Icon(
-                    Icons.Default.ArrowBack,
+                    Icons.Rounded.ArrowBack,
                     contentDescription = "Önceki Sayfa",
                     tint = if (currentPage > 0) MaterialTheme.colorScheme.primary
                            else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
@@ -547,7 +547,7 @@ fun PaginationControls(
                 enabled = currentPage < totalPages - 1
             ) {
                 Icon(
-                    Icons.Default.ArrowForward,
+                    Icons.Rounded.ArrowForward,
                     contentDescription = "Sonraki Sayfa",
                     tint = if (currentPage < totalPages - 1) MaterialTheme.colorScheme.primary
                            else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
@@ -566,7 +566,7 @@ fun PaginationControls(
                 enabled = currentPage < totalPages - 1
             ) {
                 Icon(
-                    Icons.Default.KeyboardDoubleArrowRight,
+                    Icons.Rounded.KeyboardDoubleArrowRight,
                     contentDescription = "Son Sayfa",
                     tint = if (currentPage < totalPages - 1) MaterialTheme.colorScheme.primary
                            else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
@@ -609,7 +609,7 @@ fun SearchDialog(
                         modifier = Modifier.size(40.dp)
                     ) {
                         Icon(
-                            imageVector = Icons.Default.CopyAll,
+                            imageVector = Icons.Rounded.CopyAll,
                             contentDescription = "Tekrarlanan Barkodları Bul",
                             tint = MaterialTheme.colorScheme.primary
                         )
@@ -660,6 +660,7 @@ fun SearchDialog(
                     value = seriNo,
                     onValueChange = { seriNo = it },
                     label = { RecordText("PLAKA / SERİ NO") },
+                    plateInput = true,
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true
                 )
@@ -733,7 +734,7 @@ fun DeleteConfirmationDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        icon = { Icon(Icons.Default.Warning, null, tint = MaterialTheme.colorScheme.error) },
+        icon = { Icon(Icons.Rounded.Warning, null, tint = MaterialTheme.colorScheme.error) },
         title = { RecordText("Toplu Silme Onayı") },
         text = {
             RecordText(
@@ -937,6 +938,7 @@ fun SingleEditDialog(
                         checking = true
                     },
                     label = { RecordText("PLAKA / SERİ NO") },
+                    plateInput = true,
                     singleLine = true,
                     isError = isDuplicateSerial,
                     modifier = Modifier.fillMaxWidth()

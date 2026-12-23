@@ -1,6 +1,6 @@
 param(
     [Parameter(Mandatory)][string]$BuildTools,
-    [string]$Output = "dist/DOS-Sayim-2.0.0.apk"
+    [string]$Output = "dist/DOS-Sayim-2.1.0.apk"
 )
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent

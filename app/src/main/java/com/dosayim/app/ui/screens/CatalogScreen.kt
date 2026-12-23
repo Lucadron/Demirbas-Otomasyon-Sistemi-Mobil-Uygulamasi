@@ -2,6 +2,7 @@ package com.dosayim.app.ui.screens
 
 import com.dosayim.app.ui.components.RecordField
 import com.dosayim.app.ui.components.RecordText
+import com.dosayim.app.ui.components.RecordPhoto
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -23,12 +24,11 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.CameraAlt
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Image
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.Image
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -69,8 +69,6 @@ import com.dosayim.app.data.repository.CatalogRepository
 import com.dosayim.app.ui.viewmodel.CatalogViewModel
 import com.dosayim.app.ui.viewmodel.CatalogViewModelFactory
 import com.google.accompanist.permissions.ExperimentalPermissionsApi
-import com.google.accompanist.permissions.isGranted
-import com.google.accompanist.permissions.rememberPermissionState
 import java.io.File
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalPermissionsApi::class)
@@ -108,7 +106,7 @@ fun CatalogScreen(
                 title = { RecordText("Katalog ve Numune") },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
-                        Icon(Icons.Default.Home, contentDescription = "Ana Sayfa")
+                        Icon(Icons.Rounded.Home, contentDescription = "Ana Sayfa")
                     }
                 },
                 actions = {
@@ -117,7 +115,7 @@ fun CatalogScreen(
                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
                         modifier = Modifier.padding(end = 8.dp)
                     ) {
-                        Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(4.dp))
                         RecordText("Yeni Katalog")
                     }
@@ -142,7 +140,7 @@ fun CatalogScreen(
                     verticalArrangement = Arrangement.Center
                 ) {
                     Icon(
-                        Icons.Default.Image,
+                        Icons.Rounded.Image,
                         contentDescription = null,
                         modifier = Modifier.size(64.dp),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant
@@ -199,7 +197,7 @@ fun CatalogScreen(
     itemToCreate?.let { catalog ->
         AlertDialog(
             onDismissRequest = { itemToCreate = null },
-            icon = { Icon(Icons.Default.Add, contentDescription = null) },
+            icon = { Icon(Icons.Rounded.Add, contentDescription = null) },
             title = { RecordText("Yeni Kayıt Oluştur") },
             text = {
                 RecordText(
@@ -228,7 +226,7 @@ fun CatalogScreen(
     itemToDelete?.let { catalog ->
         AlertDialog(
             onDismissRequest = { itemToDelete = null },
-            icon = { Icon(Icons.Default.Delete, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
+            icon = { Icon(Icons.Rounded.Delete, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
             title = { RecordText("Katalog Kaydını Sil") },
             text = { RecordText("\"${catalog.urunAdi}\" katalog kaydını silmek istediğinize emin misiniz?") },
             confirmButton = {
@@ -285,7 +283,7 @@ private fun CatalogCard(
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
-                            Icons.Default.Image,
+                            Icons.Rounded.Image,
                             contentDescription = null,
                             modifier = Modifier.size(48.dp),
                             tint = MaterialTheme.colorScheme.onSurfaceVariant
@@ -306,7 +304,7 @@ private fun CatalogCard(
                         modifier = Modifier.size(32.dp)
                     ) {
                         Icon(
-                            Icons.Default.Delete,
+                            Icons.Rounded.Delete,
                             contentDescription = "Sil",
                             tint = MaterialTheme.colorScheme.error,
                             modifier = Modifier.size(18.dp)
@@ -337,7 +335,6 @@ private fun AddCatalogModal(
     onSave: (String, String, String, String, String, String, String) -> Unit,
     isSaving: Boolean
 ) {
-    val cameraPermissionState = rememberPermissionState(android.Manifest.permission.CAMERA)
 
     var kategori by remember { mutableStateOf("") }
     var urunAdi by remember { mutableStateOf("") }
@@ -346,7 +343,6 @@ private fun AddCatalogModal(
     var seriNo by remember { mutableStateOf("") }
     var sayimNotu by remember { mutableStateOf("") }
     var tempImagePath by remember { mutableStateOf("") }
-    var showCamera by remember { mutableStateOf(false) }
 
     Dialog(
         onDismissRequest = onDismiss,
@@ -375,51 +371,18 @@ private fun AddCatalogModal(
                         modifier = Modifier.weight(1f)
                     )
                     IconButton(onClick = onDismiss) {
-                        Icon(Icons.Default.Close, contentDescription = "Kapat")
+                        Icon(Icons.Rounded.Close, contentDescription = "Kapat")
                     }
                 }
 
                 Spacer(Modifier.height(12.dp))
 
-                // Fotoğraf çekme alanı
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(180.dp)
-                        .clip(RoundedCornerShape(12.dp))
-                        .clickable {
-                            if (cameraPermissionState.status.isGranted) {
-                                showCamera = true
-                            } else {
-                                cameraPermissionState.launchPermissionRequest()
-                            }
-                        },
-                    contentAlignment = Alignment.Center
-                ) {
-                    if (tempImagePath.isNotBlank() && File(tempImagePath).exists()) {
-                        AsyncImage(
-                            model = File(tempImagePath),
-                            contentDescription = "Ürün Görseli",
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier.fillMaxSize()
-                        )
-                    } else {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Icon(
-                                Icons.Default.CameraAlt,
-                                contentDescription = null,
-                                modifier = Modifier.size(40.dp),
-                                tint = MaterialTheme.colorScheme.primary
-                            )
-                            Spacer(Modifier.height(6.dp))
-                            RecordText(
-                                "Fotoğraf Çek",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.primary
-                            )
-                        }
-                    }
-                }
+                RecordPhoto(
+                    imagePath = tempImagePath,
+                    onSelected = { tempImagePath = it },
+                    onRemove = { tempImagePath = "" },
+                    enabled = !isSaving
+                )
 
                 Spacer(Modifier.height(16.dp))
 
@@ -501,29 +464,6 @@ private fun AddCatalogModal(
                         }
                     }
                 }
-            }
-        }
-    }
-
-    // Kamera (tam ekran)
-    if (showCamera) {
-        Dialog(
-            onDismissRequest = { showCamera = false },
-            properties = DialogProperties(
-                dismissOnBackPress = true,
-                dismissOnClickOutside = false,
-                usePlatformDefaultWidth = false
-            )
-        ) {
-            Box(modifier = Modifier.fillMaxSize()) {
-                com.dosayim.app.ui.camera.CameraCapture(
-                    onImageCaptured = { uri, _ ->
-                        tempImagePath = uri.path ?: ""
-                        showCamera = false
-                    },
-                    onError = { showCamera = false },
-                    onClose = { showCamera = false }
-                )
             }
         }
     }

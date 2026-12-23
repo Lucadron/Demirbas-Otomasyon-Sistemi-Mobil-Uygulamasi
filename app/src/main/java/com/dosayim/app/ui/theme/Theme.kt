@@ -1,6 +1,9 @@
 package com.dosayim.app.ui.theme
 
 import android.app.Activity
+import androidx.compose.material3.Shapes
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.unit.dp
 import android.os.Build
 import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -22,6 +25,8 @@ private val DarkColorScheme = darkColorScheme(
     secondary = Color(0xFFB3C9E5), secondaryContainer = Color(0xFF263C51),
     onSecondaryContainer = Color(0xFFD7EBFF), tertiary = Color(0xFFFFC585),
     background = Color(0xFF0D1821), surface = Color(0xFF14212C),
+    onSurface = Color(0xFFE6EFF6), onBackground = Color(0xFFE6EFF6),
+    outline = Color(0xFF849BA8), outlineVariant = Color(0xFF405666),
     surfaceVariant = Color(0xFF263641), onSurfaceVariant = Color(0xFFBDD0D7)
 )
 
@@ -33,7 +38,7 @@ private val LightColorScheme = lightColorScheme(
     background = Color(0xFFF3F7F9), surface = Color.White,
     onSurface = Color(0xFF142B3A), onBackground = Color(0xFF142B3A),
     surfaceVariant = Color(0xFFE9F0F3), onSurfaceVariant = Color(0xFF435864),
-    outline = Color(0xFF73858E)
+    outline = Color(0xFF73858E), outlineVariant = Color(0xFFCBDBE2)
 )
 
 @Composable
@@ -64,6 +69,11 @@ fun DOSayimTheme(
     MaterialTheme(
         colorScheme = colorScheme,
         typography = Typography,
+        shapes = Shapes(
+            extraSmall = RoundedCornerShape(8.dp), small = RoundedCornerShape(12.dp),
+            medium = RoundedCornerShape(16.dp), large = RoundedCornerShape(22.dp),
+            extraLarge = RoundedCornerShape(28.dp)
+        ),
         content = content
     )
 }

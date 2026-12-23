@@ -29,6 +29,27 @@ class RecordsTest {
         assertTrue(item.matchingFields("  ").isEmpty())
     }
 
+    @Test fun customerCardCreatesUnsavedDraftAndChecksInventory() {
+        val row = customer.copy(lokasyonNo = "izmir", marka = "a", adet = 2, seriNo = "VIN")
+        val form = ItemFormState.fromCustomer(row)
+        val index = PlateIndex(emptyList(), listOf(row))
+        assertEquals(0, form.id)
+        assertFalse(form.isSaved)
+        assertEquals("34 AB 123", form.seriNo)
+        assertEquals("İZMİR", form.lokasyonNo)
+        assertEquals("A", form.marka)
+        assertEquals(2, form.adet)
+        assertEquals("001200", form.sourceCustomer?.cariKod)
+        assertEquals(0L, form.barkod)
+        assertFalse(form.checked(index).decisionRequired)
+        assertFalse(form.checked(index).canSave)
+        assertTrue(form.copy(barkod = 123).checked(index).canSave)
+        val duplicate = form.copy(barkod = 123).checked(PlateIndex(listOf(item), listOf(row)))
+        assertEquals(item.id, duplicate.existingItem?.id)
+        assertFalse(duplicate.canSave)
+        assertEquals("VIN", ItemFormState.fromCustomer(row.copy(barkod = "")).seriNo)
+    }
+
     @Test fun pendingLookupCannotSave() {
         assertFalse(draft.checked(null).canSave)
         assertFalse(draft.checked(PlateIndex(listOf(item), listOf(customer))).canSave)

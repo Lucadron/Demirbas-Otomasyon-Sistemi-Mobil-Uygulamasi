@@ -80,17 +80,22 @@ fun AppNavigation(
         }
 
         composable(
-            route = "${Screen.Scanner.route}?catalogId={catalogId}",
+            route = "${Screen.Scanner.route}?catalogId={catalogId}&customerId={customerId}",
             arguments = listOf(
+                navArgument("customerId") {
+                    type = NavType.IntType
+                    defaultValue = -1
+                },
                 navArgument("catalogId") {
                     type = NavType.IntType
                     defaultValue = -1
                 }
             )
         ) { backStackEntry ->
+            val customerId = backStackEntry.arguments?.getInt("customerId") ?: -1
             val catalogId = backStackEntry.arguments?.getInt("catalogId") ?: -1
             val viewModel: ItemFormViewModel = viewModel(
-                factory = ItemFormViewModelFactory(itemRepository, context, customerDataRepository)
+                factory = ItemFormViewModelFactory(itemRepository, context.applicationContext, customerDataRepository, customerId)
             )
             MainCountScreen(
                 viewModel = viewModel,
@@ -99,7 +104,9 @@ fun AppNavigation(
                 itemRepository = itemRepository,
                 catalogRepository = catalogRepository,
                 catalogId = catalogId,
-                onNavigateBack = navigateToHome,
+                onNavigateBack = {
+                    if (customerId > 0) navController.popBackStack() else navigateToHome()
+                },
                 onNavigateToBulkManagement = {
                     navController.navigate(Screen.BulkManagement.route)
                 },
@@ -187,6 +194,11 @@ fun AppNavigation(
         composable(Screen.CustomerData.route) {
             CustomerDataScreen(
                 customerDataRepository = customerDataRepository,
+                onCreateFromCustomer = { id ->
+                    navController.navigate("${Screen.Scanner.route}?customerId=$id") {
+                        launchSingleTop = true
+                    }
+                },
                 onNavigateBack = navigateToHome
             )
         }

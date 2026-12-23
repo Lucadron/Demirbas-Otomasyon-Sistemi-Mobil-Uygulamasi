@@ -74,7 +74,9 @@ class CatalogViewModel(
             _state.value = _state.value.copy(isSaving = true, errorMessage = null)
             try {
                 val imagePath = if (tempImagePath.isNotBlank()) {
-                    ImageUtils.saveCatalogImage(context, tempImagePath) ?: ""
+                    kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                        ImageUtils.saveCatalogImage(context, tempImagePath)
+                    } ?: error("FOTOĞRAF KAYDEDİLEMEDİ")
                 } else {
                     ""
                 }

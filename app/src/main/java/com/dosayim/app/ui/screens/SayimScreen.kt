@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -25,25 +24,23 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Camera
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.DeleteSweep
-import androidx.compose.material.icons.filled.Download
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.Error
-import androidx.compose.material.icons.filled.FileDownload
-import androidx.compose.material.icons.filled.FileUpload
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Image
-import androidx.compose.material.icons.filled.Inventory2
-import androidx.compose.material.icons.filled.NewReleases
-import androidx.compose.material.icons.filled.QrCodeScanner
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Upload
-import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.DeleteSweep
+import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.Error
+import androidx.compose.material.icons.rounded.FileDownload
+import androidx.compose.material.icons.rounded.FileUpload
+import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.Image
+import androidx.compose.material.icons.rounded.Inventory2
+import androidx.compose.material.icons.rounded.NewReleases
+import androidx.compose.material.icons.rounded.QrCodeScanner
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Upload
+import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -75,21 +72,21 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.dosayim.app.data.entity.SayimKayitEntity
 import com.dosayim.app.data.repository.ItemRepository
 import com.dosayim.app.data.repository.SayimRepository
 import com.dosayim.app.ui.camera.BarcodeScannerScreen
-import com.dosayim.app.ui.camera.CameraCapture
+import com.dosayim.app.ui.components.RecordPhoto
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import com.dosayim.app.ui.viewmodel.SayimViewModel
 import com.dosayim.app.ui.viewmodel.SayimViewModelFactory
 import com.dosayim.app.ui.viewmodel.ScanStatus
 import com.dosayim.app.utils.ImageUtils
 import com.google.accompanist.permissions.ExperimentalPermissionsApi
-import com.google.accompanist.permissions.isGranted
-import com.google.accompanist.permissions.rememberPermissionState
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -142,7 +139,7 @@ fun SayimScreen(
                 title = { RecordText("Sayım ve Kontrol") },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
-                        Icon(Icons.Default.Home, contentDescription = "Ana Sayfa")
+                        Icon(Icons.Rounded.Home, contentDescription = "Ana Sayfa")
                     }
                 },
                 actions = {
@@ -151,17 +148,17 @@ fun SayimScreen(
                             "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
                         )
                     }) {
-                        Icon(Icons.Default.FileDownload, contentDescription = "Excel Aktar (İçe)")
+                        Icon(Icons.Rounded.FileDownload, contentDescription = "Excel Aktar (İçe)")
                     }
                     IconButton(onClick = { viewModel.exportToExcel { startShare(it) } }) {
-                        Icon(Icons.Default.FileUpload, contentDescription = "Excel'e Al (Dışa)")
+                        Icon(Icons.Rounded.FileUpload, contentDescription = "Excel'e Al (Dışa)")
                     }
                     IconButton(
                         onClick = { showDeleteAll = true },
                         enabled = state.items.isNotEmpty()
                     ) {
                         Icon(
-                            Icons.Default.DeleteSweep,
+                            Icons.Rounded.DeleteSweep,
                             contentDescription = "Tümünü Sil",
                             tint = if (state.items.isNotEmpty()) MaterialTheme.colorScheme.error
                             else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
@@ -175,7 +172,7 @@ fun SayimScreen(
                 editing = null
                 showForm = true
             }) {
-                Icon(Icons.Default.Add, contentDescription = "Yeni Kayıt")
+                Icon(Icons.Rounded.Add, contentDescription = "Yeni Kayıt")
             }
         }
     ) { padding ->
@@ -210,7 +207,7 @@ fun SayimScreen(
                                 enabled = state.barkodQuery.isNotBlank()
                             ) {
                                 Icon(
-                                    Icons.Default.Search,
+                                    Icons.Rounded.Search,
                                     contentDescription = "Ara",
                                     tint = MaterialTheme.colorScheme.primary
                                 )
@@ -235,7 +232,7 @@ fun SayimScreen(
                             .height(64.dp)
                     ) {
                         Icon(
-                            Icons.Default.QrCodeScanner,
+                            Icons.Rounded.QrCodeScanner,
                             contentDescription = null,
                             modifier = Modifier.size(28.dp)
                         )
@@ -265,14 +262,14 @@ fun SayimScreen(
                     onClick = { viewModel.pullFromYeniKayit() },
                     modifier = Modifier.weight(1f)
                 ) {
-                    Icon(Icons.Default.Download, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Icon(Icons.Rounded.Download, contentDescription = null, modifier = Modifier.size(18.dp))
                     RecordText("Yeni Kayıttan Çek", modifier = Modifier.padding(start = 6.dp))
                 }
                 Button(
                     onClick = { viewModel.requestTransferToYeniKayit() },
                     modifier = Modifier.weight(1f)
                 ) {
-                    Icon(Icons.Default.Upload, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Icon(Icons.Rounded.Upload, contentDescription = null, modifier = Modifier.size(18.dp))
                     RecordText("Yeni Kayıta Aktar", modifier = Modifier.padding(start = 6.dp))
                 }
             }
@@ -294,7 +291,7 @@ fun SayimScreen(
                             verticalArrangement = Arrangement.Center
                         ) {
                             Icon(
-                                Icons.Default.Inventory2,
+                                Icons.Rounded.Inventory2,
                                 contentDescription = null,
                                 modifier = Modifier.size(64.dp),
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant
@@ -362,7 +359,7 @@ fun SayimScreen(
     itemToDelete?.let { item ->
         AlertDialog(
             onDismissRequest = { itemToDelete = null },
-            icon = { Icon(Icons.Default.Delete, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
+            icon = { Icon(Icons.Rounded.Delete, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
             title = { RecordText("Kaydı Sil") },
             text = { RecordText("\"${item.barkod}\" barkodlu kaydı silmek istediğinize emin misiniz?") },
             confirmButton = {
@@ -381,7 +378,7 @@ fun SayimScreen(
     if (showDeleteAll) {
         AlertDialog(
             onDismissRequest = { showDeleteAll = false },
-            icon = { Icon(Icons.Default.DeleteSweep, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
+            icon = { Icon(Icons.Rounded.DeleteSweep, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
             title = { RecordText("Tümünü Sil") },
             text = { RecordText("Tüm sayım kayıtları kalıcı olarak silinecek. Emin misiniz?") },
             confirmButton = {
@@ -400,7 +397,7 @@ fun SayimScreen(
     state.transferConfirmExistingCount?.let { existingCount ->
         AlertDialog(
             onDismissRequest = { viewModel.cancelTransfer() },
-            icon = { Icon(Icons.Default.Warning, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
+            icon = { Icon(Icons.Rounded.Warning, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
             title = { RecordText("Üzerine Yazma Uyarısı") },
             text = {
                 RecordText(
@@ -444,9 +441,9 @@ fun SayimScreen(
             icon = {
                 Icon(
                     imageVector = when {
-                        state.isError -> Icons.Default.Error
-                        isWarning -> Icons.Default.Warning
-                        else -> Icons.Default.CheckCircle
+                        state.isError -> Icons.Rounded.Error
+                        isWarning -> Icons.Rounded.Warning
+                        else -> Icons.Rounded.CheckCircle
                     },
                     contentDescription = null,
                     tint = when {
@@ -486,7 +483,7 @@ private fun ScanResultCard(item: SayimKayitEntity, status: ScanStatus) {
         Column(modifier = Modifier.padding(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(
-                    imageVector = if (isVar) Icons.Default.CheckCircle else Icons.Default.NewReleases,
+                    imageVector = if (isVar) Icons.Rounded.CheckCircle else Icons.Rounded.NewReleases,
                     contentDescription = null,
                     tint = if (isVar) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.tertiary
                 )
@@ -580,10 +577,10 @@ private fun SayimCard(
                 }
             }
             IconButton(onClick = onEdit) {
-                Icon(Icons.Default.Edit, contentDescription = "Düzenle")
+                Icon(Icons.Rounded.Edit, contentDescription = "Düzenle")
             }
             IconButton(onClick = onDelete) {
-                Icon(Icons.Default.Delete, contentDescription = "Sil", tint = MaterialTheme.colorScheme.error)
+                Icon(Icons.Rounded.Delete, contentDescription = "Sil", tint = MaterialTheme.colorScheme.error)
             }
         }
     }
@@ -616,7 +613,7 @@ private fun SayimFormDialog(
     onSave: (SayimKayitEntity) -> Unit
 ) {
     val context = LocalContext.current
-    val cameraPermissionState = rememberPermissionState(android.Manifest.permission.CAMERA)
+    val photoScope = rememberCoroutineScope()
 
     var barkod by remember { mutableStateOf(existing?.barkod ?: "") }
     var kategori by remember { mutableStateOf(existing?.kategori ?: "") }
@@ -628,10 +625,12 @@ private fun SayimFormDialog(
     var zimmet by remember { mutableStateOf(existing?.zimmet ?: "") }
     var sayimNotu by remember { mutableStateOf(existing?.sayimNotu ?: "") }
     var resimDosyaYolu by remember { mutableStateOf(existing?.resimDosyaYolu ?: "") }
-    var showCamera by remember { mutableStateOf(false) }
+    var pendingImage by remember { mutableStateOf("") }
+    var saving by remember { mutableStateOf(false) }
+    var imageError by remember { mutableStateOf(false) }
 
     AlertDialog(
-        onDismissRequest = onDismiss,
+        onDismissRequest = { if (!saving) onDismiss() },
         title = { RecordText(if (existing == null) "Yeni Sayım Kaydı" else "Kaydı Düzenle") },
         text = {
             Column(
@@ -676,167 +675,43 @@ private fun SayimFormDialog(
                     label = { RecordText("Sayım Notu") }, singleLine = true, modifier = Modifier.fillMaxWidth()
                 )
 
-                // Resim çekme ve önizleme alanı (Yeni Kayıt ile aynı akış/boyut)
-                SayimImageSection(
-                    imagePath = resimDosyaYolu,
-                    onTakePhoto = {
-                        if (cameraPermissionState.status.isGranted) {
-                            showCamera = true
-                        } else {
-                            cameraPermissionState.launchPermissionRequest()
-                        }
-                    },
-                    onDeleteImage = {
-                        if (resimDosyaYolu.isNotBlank()) {
-                            ImageUtils.deleteImage(resimDosyaYolu)
-                        }
-                        resimDosyaYolu = ""
-                    }
+                RecordPhoto(
+                    imagePath = pendingImage.ifBlank { resimDosyaYolu },
+                    onSelected = { pendingImage = it; imageError = false },
+                    onRemove = { resimDosyaYolu = ""; pendingImage = ""; imageError = false },
+                    enabled = !saving
                 )
+                if (imageError) RecordText("FOTOĞRAF KAYDEDİLEMEDİ", color = MaterialTheme.colorScheme.error)
             }
         },
         confirmButton = {
             TextButton(
                 onClick = {
-                    onSave(
-                        SayimKayitEntity(
-                            barkod = barkod.trim(),
-                            kategori = kategori.trim(),
-                            urunAdi = urunAdi.trim(),
-                            marka = marka.trim(),
-                            model = model.trim(),
-                            seriNo = seriNo.trim(),
-                            lokasyonBarkodu = lokasyonBarkodu.trim(),
-                            zimmet = zimmet.trim(),
-                            sayimNotu = sayimNotu.trim(),
-                            resimDosyaYolu = resimDosyaYolu
-                        )
+                    if (saving) return@TextButton
+                    saving = true
+                    val record = SayimKayitEntity(
+                        barkod = barkod.trim(), kategori = kategori.trim(), urunAdi = urunAdi.trim(),
+                        marka = marka.trim(), model = model.trim(), seriNo = seriNo.trim(),
+                        lokasyonBarkodu = lokasyonBarkodu.trim(), zimmet = zimmet.trim(),
+                        sayimNotu = sayimNotu.trim(), resimDosyaYolu = resimDosyaYolu
                     )
+                    photoScope.launch {
+                        val path = if (pendingImage.isBlank()) record.resimDosyaYolu
+                            else withContext(Dispatchers.IO) {
+                                ImageUtils.saveImageWithBarcode(context, pendingImage,
+                                    record.barkod.replace(Regex("[^a-zA-Z0-9_-]"), "_").take(80),
+                                    java.util.UUID.randomUUID().toString())
+                            }
+                        saving = false
+                        if (path == null) imageError = true
+                        else onSave(record.copy(resimDosyaYolu = path))
+                    }
                 },
-                enabled = barkod.isNotBlank()
-            ) { RecordText("Kaydet") }
+                enabled = barkod.isNotBlank() && !saving
+            ) { RecordText(if (saving) "KAYDEDİLİYOR" else "KAYDET") }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { RecordText("İptal") }
+            TextButton(enabled = !saving, onClick = onDismiss) { RecordText("İPTAL") }
         }
     )
-
-    // Kamera - tam ekran Dialog (Yeni Kayıt Formu ile aynı CameraCapture bileşeni)
-    if (showCamera) {
-        Dialog(
-            onDismissRequest = { showCamera = false },
-            properties = DialogProperties(
-                dismissOnBackPress = true,
-                dismissOnClickOutside = false,
-                usePlatformDefaultWidth = false
-            )
-        ) {
-            Box(modifier = Modifier.fillMaxSize()) {
-                CameraCapture(
-                    onImageCaptured = { uri, _ ->
-                        val tempPath = uri.path ?: ""
-                        val savedPath = if (barkod.isNotBlank()) {
-                            ImageUtils.saveImageWithBarcode(context, tempPath, barkod.trim(), urunAdi.trim())
-                        } else {
-                            ImageUtils.saveCatalogImage(context, tempPath)
-                        }
-                        if (savedPath != null) {
-                            resimDosyaYolu = savedPath
-                        }
-                        showCamera = false
-                    },
-                    onError = { showCamera = false },
-                    onClose = { showCamera = false }
-                )
-            }
-        }
-    }
-}
-
-/**
- * Sayım formu için resim çekme/önizleme bileşeni.
- * Resim, Yeni Kayıt Formu'ndaki ile aynı boyut/sıkıştırma ile (ImageUtils) kaydedilir.
- */
-@Composable
-private fun SayimImageSection(
-    imagePath: String,
-    onTakePhoto: () -> Unit,
-    onDeleteImage: () -> Unit
-) {
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(160.dp),
-        contentAlignment = Alignment.Center
-    ) {
-        if (imagePath.isNotEmpty()) {
-            val bitmap = remember(imagePath) { ImageUtils.loadBitmapFromFile(imagePath) }
-            if (bitmap != null) {
-                Image(
-                    bitmap = bitmap.asImageBitmap(),
-                    contentDescription = "Ürün Resmi",
-                    modifier = Modifier.fillMaxSize(),
-                    contentScale = ContentScale.Fit
-                )
-            } else {
-                Icon(
-                    imageVector = Icons.Default.Image,
-                    contentDescription = null,
-                    modifier = Modifier.size(40.dp),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-        } else {
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Camera,
-                    contentDescription = null,
-                    modifier = Modifier.size(44.dp),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Spacer(Modifier.height(6.dp))
-                RecordText(
-                    text = "Resim Ekle",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-        }
-
-        Row(
-            modifier = Modifier
-                .align(Alignment.BottomEnd)
-                .padding(8.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Button(
-                onClick = onTakePhoto,
-                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Camera,
-                    contentDescription = null,
-                    modifier = Modifier.size(16.dp)
-                )
-                Spacer(Modifier.width(4.dp))
-                RecordText(text = if (imagePath.isEmpty()) "Çek" else "Değiştir")
-            }
-            if (imagePath.isNotEmpty()) {
-                Button(
-                    onClick = onDeleteImage,
-                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
-                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Delete,
-                        contentDescription = null,
-                        modifier = Modifier.size(16.dp)
-                    )
-                }
-            }
-        }
-    }
 }

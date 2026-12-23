@@ -3,14 +3,15 @@ package com.dosayim.app.ui.screens
 import com.dosayim.app.ui.components.RecordField
 import com.dosayim.app.ui.components.RecordText
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.Image
+import coil.compose.AsyncImage
+import java.io.File
+import com.dosayim.app.ui.components.RecordPhoto
+import androidx.compose.material.icons.rounded.*
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
-import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.Surface
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -27,24 +28,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.ArrowBack
-import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.ArrowDropDown
-import androidx.compose.material.icons.filled.ArrowForward
-import androidx.compose.material.icons.filled.Camera
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Collections
-import androidx.compose.material.icons.filled.ContentCopy
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Image
-import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.List
-import androidx.compose.material.icons.filled.ManageSearch
-import androidx.compose.material.icons.filled.QrCodeScanner
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -63,13 +46,10 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.foundation.gestures.detectTransformGestures
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.material3.TextFieldDefaults
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
@@ -84,7 +64,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -92,12 +71,9 @@ import androidx.compose.material3.Divider
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.FloatingActionButton
-import androidx.compose.material.icons.filled.LibraryAdd
-import androidx.compose.material.icons.filled.SwapHoriz
 import com.dosayim.app.ui.camera.BarcodeScannerScreen
 import com.dosayim.app.ui.components.AutocompleteTextField
 import com.dosayim.app.ui.viewmodel.ItemFormViewModel
-import com.dosayim.app.utils.ImageUtils
 import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.launch
 import com.google.accompanist.permissions.ExperimentalPermissionsApi
@@ -180,9 +156,8 @@ fun MainCountScreen(
     var sliderPosition by remember { mutableStateOf(0f) }
 
     // Camera state
-    var showCamera by remember { mutableStateOf(false) }
     var showAiCamera by remember { mutableStateOf(false) }
-    val cameraPermissionState = rememberPermissionState(android.Manifest.permission.CAMERA)
+    val cameraPermissionState = rememberPermissionState(android.Manifest.permission.CAMERA) { if (it) showAiCamera = true }
 
     // Yapay zeka cihaz tanımlama durumu
     val aiState by viewModel.aiState.collectAsState()
@@ -275,7 +250,7 @@ fun MainCountScreen(
             onDismissRequest = { showBulkDuplicateDialog = false },
             icon = {
                 Icon(
-                    imageVector = Icons.Default.ContentCopy,
+                    imageVector = Icons.Rounded.ContentCopy,
                     contentDescription = null,
                     modifier = Modifier.size(32.dp),
                     tint = MaterialTheme.colorScheme.primary
@@ -299,7 +274,7 @@ fun MainCountScreen(
 
                     if (formState.seriNo.isNotBlank()) {
                         RecordText(
-                            text = "Seri No alanı toplu çolatılacak kayıtlarda boşaltılacaktır. Seri No alanı Barkod Barkod gibi Tekil olmalıdır.",
+                            text = "Yeni kopyalarda plaka ve seri no boş bırakılır.",
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.error
                         )
@@ -369,7 +344,7 @@ fun MainCountScreen(
                     enabled = bulkDuplicateCount.toIntOrNull()?.let { it > 0 && it <= 1000 } ?: false
                 ) {
                     Icon(
-                        imageVector = Icons.Default.Check,
+                        imageVector = Icons.Rounded.Check,
                         contentDescription = null,
                         modifier = Modifier.size(18.dp)
                     )
@@ -396,7 +371,7 @@ fun MainCountScreen(
             onDismissRequest = { showDeleteDialog = false },
             icon = {
                 Icon(
-                    imageVector = Icons.Default.Delete,
+                    imageVector = Icons.Rounded.Delete,
                     contentDescription = null,
                     modifier = Modifier.size(32.dp),
                     tint = MaterialTheme.colorScheme.error
@@ -473,7 +448,7 @@ fun MainCountScreen(
                     )
                 ) {
                     Icon(
-                        imageVector = Icons.Default.Delete,
+                        imageVector = Icons.Rounded.Delete,
                         contentDescription = null,
                         modifier = Modifier.size(18.dp)
                     )
@@ -529,7 +504,7 @@ fun MainCountScreen(
                             modifier = Modifier.size(32.dp)
                         ) {
                             Icon(
-                                imageVector = Icons.Default.Close,
+                                imageVector = Icons.Rounded.Close,
                                 contentDescription = "Kapat"
                             )
                         }
@@ -671,7 +646,7 @@ fun MainCountScreen(
                             )
                         ) {
                             Icon(
-                                imageVector = Icons.Default.Check,
+                                imageVector = Icons.Rounded.Check,
                                 contentDescription = null,
                                 modifier = Modifier.size(18.dp)
                             )
@@ -690,11 +665,11 @@ fun MainCountScreen(
                 title = { RecordText(if (formState.id == 0) "KAYIT EKLE" else "KAYIT #${formState.id}",
                     style = MaterialTheme.typography.titleMedium) },
                 navigationIcon = {
-                    IconButton(onClick = { navigate(onNavigateBack) }) { Icon(Icons.Default.ArrowBack, "GERİ") }
+                    IconButton(onClick = { navigate(onNavigateBack) }) { Icon(Icons.Rounded.ArrowBack, "GERİ") }
                 },
                 actions = {
-                    IconButton(onClick = { navigate(onNavigateToBulkManagement) }) { Icon(Icons.Default.List, "TÜM KAYITLAR") }
-                    IconButton(onClick = { menu = true }) { Icon(Icons.Default.MoreVert, "İŞLEMLER") }
+                    IconButton(onClick = { navigate(onNavigateToBulkManagement) }) { Icon(Icons.Rounded.List, "TÜM KAYITLAR") }
+                    IconButton(onClick = { menu = true }) { Icon(Icons.Rounded.MoreVert, "İŞLEMLER") }
                     DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                         DropdownMenuItem(text = { RecordText("KATALOG VE NUMUNE") },
                             onClick = { menu = false; navigate(onNavigateToCatalog) })
@@ -716,16 +691,21 @@ fun MainCountScreen(
                 Row(Modifier.fillMaxWidth().imePadding().padding(horizontal = 16.dp, vertical = 8.dp),
                     horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     OutlinedButton(onClick = { focus.clearFocus(); navigate { viewModel.resetForm() } },
-                        enabled = !formState.isLoading, modifier = Modifier.weight(1f).height(48.dp)) {
-                        Icon(Icons.Default.Add, null, Modifier.size(18.dp))
+                        enabled = !formState.isLoading, modifier = Modifier.weight(0.85f).heightIn(min = 50.dp),
+                        contentPadding = PaddingValues(8.dp)) {
+                        Icon(Icons.Rounded.Add, null, Modifier.size(18.dp))
                         RecordText(" YENİ")
                     }
                     Button(onClick = { focus.clearFocus(); viewModel.saveItem() },
-                        enabled = formState.canSave, modifier = Modifier.weight(1.45f).height(48.dp)) {
+                        enabled = formState.canSave, modifier = Modifier.weight(1.6f).heightIn(min = 50.dp),
+                        contentPadding = PaddingValues(8.dp)) {
+                        Icon(if (formState.isSaved) Icons.Rounded.CheckCircle else Icons.Rounded.Save,
+                            null, Modifier.size(18.dp))
+                        Spacer(Modifier.width(6.dp))
                         RecordText(when {
-                            formState.isSaved -> "✓ KAYDEDİLDİ"
+                            formState.isSaved -> "KAYDEDİLDİ"
                             formState.id > 0 -> "GÜNCELLE"
-                            else -> "KAYDET"
+                            else -> "KAYDI OLUŞTUR"
                         })
                     }
                 }
@@ -753,7 +733,24 @@ fun MainCountScreen(
                 }
             }
 
-            // Önce plaka seçilir, varsa müşteri bilgileri forma taşınır.
+            formState.sourceCustomer?.let { source ->
+                Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.primaryContainer) {
+                    Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Rounded.ContactPage, null, Modifier.size(28.dp))
+                        Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                            RecordText(if (formState.id == 0) "MÜŞTERİDEN GELEN TASLAK" else "MÜŞTERİ KAYDINDAN OLUŞTURULDU",
+                                style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+                            val info = listOfNotNull(
+                                source.cariKod.takeIf { it.isNotBlank() }?.let { "CARİ KOD  $it" },
+                                source.seriNo.takeIf { it.isNotBlank() && it != formState.seriNo }?.let { "SERİ NO  $it" }
+                            )
+                            if (info.isNotEmpty()) RecordText(info.joinToString("  •  "), style = MaterialTheme.typography.bodySmall)
+                        }
+                    }
+                }
+            }
+            SectionTitle("KİMLİK", Icons.Rounded.QrCodeScanner)
+
             Column(
                 modifier = Modifier.fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -763,6 +760,7 @@ fun MainCountScreen(
                     RecordField(
                         value = formState.seriNo,
                         onValueChange = { viewModel.onSeriNoChanged(it) },
+                        plateInput = true,
                         label = { RecordText("PLAKA / SERİ NO") },
                         placeholder = { RecordText("") },
                         trailingIcon = {
@@ -772,7 +770,7 @@ fun MainCountScreen(
                                     showBarcodeScanner = true
                                 }) {
                                     Icon(
-                                        imageVector = Icons.Default.QrCodeScanner,
+                                        imageVector = Icons.Rounded.QrCodeScanner,
                                         contentDescription = "Seri No Tara",
                                         tint = MaterialTheme.colorScheme.primary
                                     )
@@ -782,7 +780,10 @@ fun MainCountScreen(
                         modifier = Modifier.fillMaxWidth(),
                         singleLine = true,
                         isError = formState.isDuplicateSerial,
-                        colors = TextFieldDefaults.colors(
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedContainerColor = MaterialTheme.colorScheme.surface,
+                            unfocusedContainerColor = MaterialTheme.colorScheme.surface,
+                            unfocusedBorderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.68f),
                             errorContainerColor = MaterialTheme.colorScheme.errorContainer,
                             errorTextColor = MaterialTheme.colorScheme.onErrorContainer
                         )
@@ -819,17 +820,62 @@ fun MainCountScreen(
                 }
 
             }
+            Column(Modifier.fillMaxWidth()) {
+                // Barkod alanı ve uyarısı
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    RecordField(
+                        value = if (formState.barkod > 0) formState.barkod.toString() else "",
+                        onValueChange = { viewModel.onBarkodChanged(it) },
+                        label = { RecordText("DEMİRBAŞ BARKODU *") },
+                        placeholder = { RecordText("") },
+                        trailingIcon = {
+                            IconButton(onClick = {
+                                scannerTargetField = ScannerTargetField.BARCODE
+                                showBarcodeScanner = true
+                            }) {
+                                Icon(
+                                    imageVector = Icons.Rounded.QrCodeScanner,
+                                    contentDescription = "Barkod Tara",
+                                    tint = MaterialTheme.colorScheme.primary
+                                )
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        isError = formState.isDuplicateBarcode,
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedContainerColor = MaterialTheme.colorScheme.surface,
+                            unfocusedContainerColor = MaterialTheme.colorScheme.surface,
+                            unfocusedBorderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.68f),
+                            errorContainerColor = MaterialTheme.colorScheme.errorContainer,
+                            errorTextColor = MaterialTheme.colorScheme.onErrorContainer
+                        )
+                    )
+
+                    // Mükerrer barkod uyarısı
+                    if (formState.isDuplicateBarcode) {
+                        RecordText(
+                            text = "BU BARKOD ZATEN KAYITLI",
+                            color = MaterialTheme.colorScheme.error,
+                            style = MaterialTheme.typography.bodySmall,
+                            modifier = Modifier.padding(start = 16.dp, top = 4.dp)
+                        )
+                    }
+                }
+            }
+
             RecordText("* ÜRÜN ADI, BARKOD VE LOKASYON ZORUNLU",
                 style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 
-            // 1. Kategori (60% genişlik) + İleri/Geri butonları
+            SectionTitle("ÜRÜN BİLGİLERİ", Icons.Rounded.Inventory2)
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 // Kategori alanı - %60 genişlik
-                Box(modifier = Modifier.weight(0.6f)) {
+                Box(modifier = Modifier.weight(1f)) {
                     RecordField(
                         value = formState.kategori,
                         onValueChange = { },
@@ -839,7 +885,7 @@ fun MainCountScreen(
                         trailingIcon = {
                             IconButton(onClick = { kategoriExpanded = true }) {
                                 Icon(
-                                    imageVector = Icons.Default.ArrowDropDown,
+                                    imageVector = Icons.Rounded.ArrowDropDown,
                                     contentDescription = "Kategori Seç"
                                 )
                             }
@@ -873,7 +919,7 @@ fun MainCountScreen(
 
                 // İleri/Geri navigasyon butonları - %40 genişlik
                 Row(
-                    modifier = Modifier.weight(0.4f),
+                    modifier = Modifier.width(136.dp),
                     horizontalArrangement = Arrangement.SpaceEvenly,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -883,14 +929,14 @@ fun MainCountScreen(
                         modifier = Modifier.size(48.dp)
                     ) {
                         Icon(
-                            imageVector = Icons.Default.ArrowBack,
+                            imageVector = Icons.Rounded.ArrowBack,
                             contentDescription = "Önceki Kayıt",
-                            modifier = Modifier.size(32.dp),
+                            modifier = Modifier.size(22.dp),
                             tint = MaterialTheme.colorScheme.primary
                         )
                     }
 
-                    // Hızlı Gezinti Butonu (Turuncu Daire)
+                    // Hızlı gezinti
                     FloatingActionButton(
                         onClick = {
                             // Mevcut kayıt pozisyonunu bul
@@ -899,11 +945,11 @@ fun MainCountScreen(
                             showQuickNavDialog = allItemsList.isNotEmpty()
                         },
                         modifier = Modifier.size(40.dp),
-                        containerColor = MaterialTheme.colorScheme.primary, // Koyu Turuncu
+                        containerColor = MaterialTheme.colorScheme.primary,
                         contentColor = MaterialTheme.colorScheme.onPrimary
                     ) {
                         Icon(
-                            imageVector = Icons.Default.SwapHoriz,
+                            imageVector = Icons.Rounded.SwapHoriz,
                             contentDescription = "Hızlı Gezinti",
                             modifier = Modifier.size(24.dp)
                         )
@@ -915,9 +961,9 @@ fun MainCountScreen(
                         modifier = Modifier.size(48.dp)
                     ) {
                         Icon(
-                            imageVector = Icons.Default.ArrowForward,
+                            imageVector = Icons.Rounded.ArrowForward,
                             contentDescription = "Sonraki Kayıt",
-                            modifier = Modifier.size(32.dp),
+                            modifier = Modifier.size(22.dp),
                             tint = MaterialTheme.colorScheme.primary
                         )
                     }
@@ -982,49 +1028,7 @@ fun MainCountScreen(
                 }
             )
 
-            Column(Modifier.fillMaxWidth()) {
-                // Barkod alanı ve uyarısı
-                Column(modifier = Modifier.fillMaxWidth()) {
-                    RecordField(
-                        value = if (formState.barkod > 0) formState.barkod.toString() else "",
-                        onValueChange = { viewModel.onBarkodChanged(it) },
-                        label = { RecordText("Barkod *") },
-                        placeholder = { RecordText("") },
-                        trailingIcon = {
-                            IconButton(onClick = {
-                                scannerTargetField = ScannerTargetField.BARCODE
-                                showBarcodeScanner = true
-                            }) {
-                                Icon(
-                                    imageVector = Icons.Default.QrCodeScanner,
-                                    contentDescription = "Barkod Tara",
-                                    tint = MaterialTheme.colorScheme.primary
-                                )
-                            }
-                        },
-                        modifier = Modifier.fillMaxWidth(),
-                        singleLine = true,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        isError = formState.isDuplicateBarcode,
-                        colors = TextFieldDefaults.colors(
-                            errorContainerColor = MaterialTheme.colorScheme.errorContainer,
-                            errorTextColor = MaterialTheme.colorScheme.onErrorContainer
-                        )
-                    )
-
-                    // Mükerrer barkod uyarısı
-                    if (formState.isDuplicateBarcode) {
-                        RecordText(
-                            text = "⚠️ Bu barkod zaten kayıtlı!",
-                            color = MaterialTheme.colorScheme.error,
-                            style = MaterialTheme.typography.bodySmall,
-                            modifier = Modifier.padding(start = 16.dp, top = 4.dp)
-                        )
-                    }
-                }
-            }
-
-            // 6. Adet + Lokasyon No (50%/50%)
+            // Adet ve lokasyon
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -1041,7 +1045,7 @@ fun MainCountScreen(
                     },
                     label = { RecordText("Adet") },
                     placeholder = { RecordText("") },
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.weight(0.48f),
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
                 )
@@ -1058,7 +1062,7 @@ fun MainCountScreen(
                 }
             }
 
-            // 7. Açıklama + Sayım Notu (50%/50%)
+            SectionTitle("ZİMMET VE NOTLAR", Icons.Rounded.Assignment)
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -1094,54 +1098,16 @@ fun MainCountScreen(
                 singleLine = true
             )
 
-            // Resim Çekme ve Önizleme Alanı
-            ImageCaptureSection(
+            RecordPhoto(
                 imagePath = formState.tempImagePath.ifBlank { formState.resimDosyaYolu },
-                onTakePhoto = {
-                    if (cameraPermissionState.status.isGranted) {
-                        showCamera = true
-                    } else {
-                        cameraPermissionState.launchPermissionRequest()
-                    }
+                onSelected = viewModel::onPhotoCaptured,
+                onRemove = viewModel::deleteImage,
+                onIdentify = {
+                    if (cameraPermissionState.status.isGranted) showAiCamera = true
+                    else cameraPermissionState.launchPermissionRequest()
                 },
-                onDeleteImage = { viewModel.deleteImage() },
-                onIdentifyDevice = {
-                    if (cameraPermissionState.status.isGranted) {
-                        showAiCamera = true
-                    } else {
-                        cameraPermissionState.launchPermissionRequest()
-                    }
-                },
-                modifier = Modifier.fillMaxWidth()
+                enabled = !formState.isLoading
             )
-
-            // Kamera göster - Tam ekran Dialog
-            if (showCamera) {
-                Dialog(
-                    onDismissRequest = { showCamera = false },
-                    properties = DialogProperties(
-                        dismissOnBackPress = true,
-                        dismissOnClickOutside = false,
-                        usePlatformDefaultWidth = false
-                    )
-                ) {
-                    androidx.compose.foundation.layout.Box(
-                        modifier = Modifier.fillMaxSize()
-                    ) {
-                        com.dosayim.app.ui.camera.CameraCapture(
-                            onImageCaptured = { uri, _ ->
-                                viewModel.onPhotoCaptured(uri.path ?: "")
-                                showCamera = false
-                            },
-                            onError = { _ ->
-                                scope.launch { snackbarHostState.showSnackbar("KAMERA AÇILAMADI") }
-                                showCamera = false
-                            },
-                            onClose = { showCamera = false }
-                        )
-                    }
-                }
-            }
 
             // AI Cihaz Tanımlama kamerası - yüksek çözünürlüklü, ayrı geçici foto
             if (showAiCamera) {
@@ -1176,7 +1142,7 @@ fun MainCountScreen(
                     onDismissRequest = { },
                     icon = {
                         Icon(
-                            imageVector = Icons.Default.AutoAwesome,
+                            imageVector = Icons.Rounded.AutoAwesome,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.secondary
                         )
@@ -1212,7 +1178,7 @@ fun MainCountScreen(
                     onDismissRequest = { viewModel.clearAiState() },
                     icon = {
                         Icon(
-                            imageVector = Icons.Default.AutoAwesome,
+                            imageVector = Icons.Rounded.AutoAwesome,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.secondary
                         )
@@ -1268,7 +1234,7 @@ fun MainCountScreen(
                     onDismissRequest = { viewModel.clearAiState() },
                     icon = {
                         Icon(
-                            imageVector = Icons.Default.Info,
+                            imageVector = Icons.Rounded.Info,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.error
                         )
@@ -1307,136 +1273,6 @@ fun AiResultRow(label: String, value: String) {
 }
 
 @Composable
-fun ImageCaptureSection(
-    imagePath: String,
-    onTakePhoto: () -> Unit,
-    onDeleteImage: () -> Unit,
-    onIdentifyDevice: () -> Unit = {},
-    modifier: Modifier = Modifier
-) {
-    var showFullScreen by remember { mutableStateOf(false) }
-
-    // Resim alanı
-    Box(
-        modifier = modifier
-            .height(200.dp)
-            .clickable {
-                if (imagePath.isNotEmpty()) {
-                    showFullScreen = true
-                }
-            },
-        contentAlignment = Alignment.Center
-    ) {
-        if (imagePath.isNotEmpty()) {
-            // Resim varsa göster
-            val bitmap = remember(imagePath) {
-                ImageUtils.loadBitmapFromFile(imagePath)
-            }
-
-            if (bitmap != null) {
-                Image(
-                    bitmap = bitmap.asImageBitmap(),
-                    contentDescription = "Ürün Resmi",
-                    modifier = Modifier.fillMaxSize(),
-                    contentScale = ContentScale.Fit
-                )
-            } else {
-                // Resim yüklenemedi
-                Icon(
-                    imageVector = Icons.Default.Image,
-                    contentDescription = null,
-                    modifier = Modifier.size(40.dp),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-        } else {
-            // Resim yok
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Camera,
-                    contentDescription = null,
-                    modifier = Modifier.size(48.dp),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Spacer(modifier = Modifier.height(8.dp))
-                RecordText(
-                    text = "Resim Ekle",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-        }
-
-        // Butonlar - Sağ alt köşe
-        Row(
-            modifier = Modifier
-                .align(Alignment.BottomEnd)
-                .padding(8.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            // Resim çek/değiştir butonu
-            Button(
-                onClick = onTakePhoto,
-                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Camera,
-                    contentDescription = null,
-                    modifier = Modifier.size(16.dp)
-                )
-                Spacer(modifier = Modifier.width(4.dp))
-                RecordText(text = if (imagePath.isEmpty()) "Çek" else "Değiştir")
-            }
-
-            // Cihazı Tanımla (AI) butonu - ayrı yüksek çözünürlüklü foto çeker
-            Button(
-                onClick = onIdentifyDevice,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.secondary
-                ),
-                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.Default.AutoAwesome,
-                    contentDescription = "Cihazı Tanımla",
-                    modifier = Modifier.size(16.dp)
-                )
-                Spacer(modifier = Modifier.width(4.dp))
-                RecordText(text = "Tanımla")
-            }
-
-            if (imagePath.isNotEmpty()) {
-                // Resim sil butonu
-                Button(
-                    onClick = onDeleteImage,
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.error
-                    ),
-                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Delete,
-                        contentDescription = null,
-                        modifier = Modifier.size(16.dp)
-                    )
-                }
-            }
-        }
-    }
-
-    // Tam ekran resim görüntüleyici
-    if (showFullScreen && imagePath.isNotEmpty()) {
-        FullScreenImageViewer(
-            imagePath = imagePath,
-            onDismiss = { showFullScreen = false }
-        )
-    }
-}
-
-@Composable
 fun FullScreenImageViewer(
     imagePath: String,
     onDismiss: () -> Unit
@@ -1457,13 +1293,8 @@ fun FullScreenImageViewer(
             var offsetX by remember { mutableStateOf(0f) }
             var offsetY by remember { mutableStateOf(0f) }
 
-            val bitmap = remember(imagePath) {
-                ImageUtils.loadBitmapFromFile(imagePath)
-            }
-
-            if (bitmap != null) {
-                Image(
-                    bitmap = bitmap.asImageBitmap(),
+            AsyncImage(
+                    model = File(imagePath),
                     contentDescription = "Tam Ekran Resim",
                     modifier = Modifier
                         .fillMaxSize()
@@ -1484,7 +1315,6 @@ fun FullScreenImageViewer(
                         ),
                     contentScale = ContentScale.Fit
                 )
-            }
 
             // Kapat butonu
             IconButton(
@@ -1495,11 +1325,22 @@ fun FullScreenImageViewer(
                     .background(Color.Black.copy(alpha = 0.5f), RoundedCornerShape(50))
             ) {
                 Icon(
-                    imageVector = Icons.Default.Close,
+                    imageVector = Icons.Rounded.Close,
                     contentDescription = "Kapat",
                     tint = Color.White
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun SectionTitle(title: String, icon: androidx.compose.ui.graphics.vector.ImageVector) {
+    Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Icon(icon, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
+        RecordText(title, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary,
+            fontWeight = FontWeight.Bold)
+        Divider(Modifier.weight(1f), color = MaterialTheme.colorScheme.outlineVariant)
     }
 }

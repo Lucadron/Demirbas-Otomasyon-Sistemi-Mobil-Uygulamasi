@@ -14,6 +14,23 @@ import java.util.Locale
 
 object ImageUtils {
 
+    // The system picker grants access to one URI. The original remains in the gallery.
+    fun copyPickedPhoto(context: Context, uri: Uri): String {
+        val temp = File.createTempFile("TEMP_PICK_", ".jpg", context.cacheDir)
+        try {
+            context.contentResolver.openInputStream(uri)?.use { input ->
+                temp.outputStream().use { output -> input.copyTo(output) }
+            } ?: throw IOException("Fotoğraf açılamadı")
+            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            BitmapFactory.decodeFile(temp.path, bounds)
+            if (bounds.outWidth <= 0 || bounds.outHeight <= 0) throw IOException("Geçersiz fotoğraf")
+            return temp.absolutePath
+        } catch (e: Exception) {
+            temp.delete()
+            throw e
+        }
+    }
+
     private const val IMAGE_QUALITY = 40 // Çok düşük JPEG kalitesi - maksimum sıkıştırma
     private const val MAX_IMAGE_WIDTH = 480 // iPhone Small genişlik
     private const val MAX_IMAGE_HEIGHT = 480 // iPhone Small yükseklik
@@ -196,18 +213,13 @@ object ImageUtils {
             inJustDecodeBounds = false
         }
 
-        val decoded = BitmapFactory.decodeFile(filePath, loadOptions)
+        val decoded = BitmapFactory.decodeFile(filePath, loadOptions) ?: throw IOException("Fotoğraf okunamadı")
         // Fotoğrafı çekildiği gibi (dik) saklamak için EXIF yönünü uygula.
         // CameraX dikey fotoğrafı sensör yönünde kaydedip yönü EXIF'e yazar;
         // EXIF yok sayılırsa dikey görüntü 90° dönmüş görünür.
-        if (decoded != null) {
-            val rotated = applyExifRotation(filePath, decoded)
-            if (rotated != decoded) {
-                decoded.recycle()
-            }
-            return rotated
-        }
-        return decoded
+        val rotated = applyExifRotation(filePath, decoded)
+        if (rotated !== decoded) decoded.recycle()
+        return rotated
     }
 
     /**
@@ -307,7 +319,7 @@ object ImageUtils {
             val halfHeight = height / 2
             val halfWidth = width / 2
 
-            while ((halfHeight / inSampleSize) >= reqHeight &&
+            while ((halfHeight / inSampleSize) >= reqHeight ||
                 (halfWidth / inSampleSize) >= reqWidth) {
                 inSampleSize *= 2
             }

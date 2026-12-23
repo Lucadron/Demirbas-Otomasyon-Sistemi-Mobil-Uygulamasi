@@ -6,9 +6,9 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.Error
+import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.Error
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -70,7 +70,7 @@ fun QuickScanScreen(
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
                         Icon(
-                            imageVector = Icons.Default.Home,
+                            imageVector = Icons.Rounded.Home,
                             contentDescription = "Ana Sayfa"
                         )
                     }
@@ -224,7 +224,7 @@ private fun ScanResultItem(result: ScanResult) {
             verticalAlignment = Alignment.CenterVertically
         ) {
             Icon(
-                imageVector = if (result.found) Icons.Default.CheckCircle else Icons.Default.Error,
+                imageVector = if (result.found) Icons.Rounded.CheckCircle else Icons.Rounded.Error,
                 contentDescription = null,
                 tint = if (result.found) {
                     MaterialTheme.colorScheme.primary

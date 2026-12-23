@@ -1,9 +1,7 @@
 package com.dosayim.app.ui.components
 
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -46,9 +44,14 @@ fun RecordField(
     enabled: Boolean = true, readOnly: Boolean = false, singleLine: Boolean = true,
     label: @Composable (() -> Unit)? = null, placeholder: @Composable (() -> Unit)? = null,
     trailingIcon: @Composable (() -> Unit)? = null, supportingText: @Composable (() -> Unit)? = null,
+    plateInput: Boolean = false,
     isError: Boolean = false, keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     keyboardActions: KeyboardActions = KeyboardActions.Default,
-    colors: TextFieldColors = OutlinedTextFieldDefaults.colors(),
+    colors: TextFieldColors = OutlinedTextFieldDefaults.colors(
+        focusedContainerColor = MaterialTheme.colorScheme.surface,
+        unfocusedContainerColor = MaterialTheme.colorScheme.surface,
+        unfocusedBorderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.68f)
+    ),
     textStyle: TextStyle = LocalTextStyle.current
 ) {
     var focused by remember { mutableStateOf(false) }
@@ -70,16 +73,16 @@ fun RecordField(
             supportingText = supportingText, isError = isError, textStyle = textStyle,
             shape = RoundedCornerShape(14.dp), colors = colors, keyboardActions = keyboardActions,
             keyboardOptions = keyboardOptions.copy(
-                keyboardType = KeyboardType.Text, capitalization = KeyboardCapitalization.Characters,
+                capitalization = KeyboardCapitalization.Characters,
                 autoCorrect = false
             )
         )
-        if (focused && !readOnly && enabled) {
+        if (plateInput && focused && !readOnly && enabled) {
             Surface(Modifier.fillMaxWidth().padding(top = 4.dp), shape = RoundedCornerShape(12.dp),
                 color = MaterialTheme.colorScheme.secondaryContainer) {
-                Row(Modifier.horizontalScroll(rememberScrollState())) {
+                Row(Modifier.fillMaxWidth()) {
                     for (digit in "1234567890") {
-                        Box(Modifier.width(34.dp).height(44.dp).clickable {
+                        Box(Modifier.weight(1f).height(48.dp).clickable {
                             val range = current.selection
                             val updated = current.text.replaceRange(range.min, range.max, digit.toString())
                             change(TextFieldValue(updated, TextRange(range.min + 1)))
