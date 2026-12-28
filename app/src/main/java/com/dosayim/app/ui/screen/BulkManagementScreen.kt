@@ -37,6 +37,7 @@ import com.dosayim.app.ui.camera.BarcodeScannerScreen
 import com.dosayim.app.ui.viewmodel.BulkManagementViewModel
 import com.dosayim.app.ui.viewmodel.BulkManagementViewModelFactory
 import com.dosayim.app.ui.viewmodel.SearchCriteria
+import com.dosayim.app.ui.viewmodel.locationCounts
 import com.dosayim.app.ui.viewmodel.SortField
 import com.dosayim.app.ui.viewmodel.SortOrder
 import kotlinx.coroutines.launch
@@ -58,6 +59,7 @@ fun BulkManagementScreen(
     val focusManager = LocalFocusManager.current
 
     // Dialog states
+    var showLocationPicker by remember { mutableStateOf(false) }
     var showSearchDialog by remember { mutableStateOf(false) }
     var showDeleteDialog by remember { mutableStateOf(false) }
     var batchMenu by remember { mutableStateOf(false) }
@@ -73,10 +75,11 @@ fun BulkManagementScreen(
     var itemToDelete by remember { mutableStateOf<ItemEntity?>(null) }
     var itemToEdit by remember { mutableStateOf<ItemEntity?>(null) }
 
-    fun searchWithInputs(query: String) {
-        focusManager.clearFocus()
+    val locationCode = state.searchCriteria.lokasyonNo
+    fun searchWithInputs(query: String, location: String = locationCode, typing: Boolean = false) {
+        if (!typing) focusManager.clearFocus()
         viewModel.search(state.searchCriteria.copy(
-            genelArama = query.trim(),
+            genelArama = query.trim(), lokasyonNo = location,
             ilkBarkod = ilkBarkodText.toLongOrNull() ?: 0L,
             sonBarkod = sonBarkodText.toLongOrNull() ?: 0L
         ))
@@ -155,6 +158,32 @@ fun BulkManagementScreen(
 
             Spacer(Modifier.height(8.dp))
 
+            RecordField(
+                value = locationCode,
+                onValueChange = { searchWithInputs(generalQuery, location = it, typing = true) },
+                label = { RecordText("LOKASYON KODU") },
+                placeholder = { RecordText("KOD GİRİN VEYA SEÇİN", style = MaterialTheme.typography.bodySmall) },
+                keyboardOptions = KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Search),
+                keyboardActions = androidx.compose.foundation.text.KeyboardActions(onSearch = { searchWithInputs(generalQuery) }),
+                trailingIcon = {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        if (locationCode.isNotEmpty()) {
+                            IconButton(onClick = { searchWithInputs(generalQuery, location = "") }) {
+                                Icon(Icons.Rounded.Clear, "LOKASYON FİLTRESİNİ KALDIR")
+                            }
+                        }
+                        IconButton(onClick = {
+                            focusManager.clearFocus()
+                            showLocationPicker = true
+                        }) {
+                            Icon(Icons.Rounded.LocationOn, "LOKASYON SEÇ", tint = MaterialTheme.colorScheme.primary)
+                        }
+                    }
+                },
+                modifier = Modifier.fillMaxWidth()
+            )
+            Spacer(Modifier.height(8.dp))
+
             // Barkod aralığı filtresi (İlk - Son barkod)
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -219,7 +248,7 @@ fun BulkManagementScreen(
                 TextButton(onClick = { showSearchDialog = true }, contentPadding = PaddingValues(4.dp)) {
                     Icon(Icons.Rounded.Tune, null, Modifier.size(18.dp))
                     val activeFilters = with(state.searchCriteria) {
-                        listOf(urunAdi, marka, model, seriNo, lokasyonNo).count { it.isNotBlank() }
+                        listOf(urunAdi, marka, model, seriNo).count { it.isNotBlank() }
                     }
                     RecordText(if (activeFilters > 0) " FİLTRELER ($activeFilters)" else " FİLTRELER",
                         style = MaterialTheme.typography.labelMedium)
@@ -291,8 +320,11 @@ fun BulkManagementScreen(
 
             // Kayıt sayısı bilgisi
             RecordText(
-                text = if (state.duplicatesOnly) "${state.filteredItems.size} KAYIT • YİNELENEN BARKODLAR"
-                    else "${state.filteredItems.size} KAYIT",
+                text = when {
+                    state.duplicatesOnly -> "${state.filteredItems.size} KAYIT • YİNELENEN BARKODLAR"
+                    locationCode.isNotBlank() -> "LOKASYON  ${locationCode.trim()}  •  ${state.filteredItems.size} KAYIT"
+                    else -> "${state.filteredItems.size} KAYIT"
+                },
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
             )
@@ -331,6 +363,17 @@ fun BulkManagementScreen(
                 onNextPage = { viewModel.nextPage() }
             )
         }
+    }
+
+    if (showLocationPicker) {
+        LocationPicker(
+            rows = state.allItems, current = locationCode,
+            onDismiss = { showLocationPicker = false },
+            onSelect = { code ->
+                showLocationPicker = false
+                searchWithInputs(generalQuery, location = code)
+            }
+        )
     }
 
     // Arama Dialog
@@ -426,6 +469,53 @@ fun BulkManagementScreen(
             onDismiss = { itemToEdit = null }
         )
     }
+}
+
+@Composable
+private fun LocationPicker(
+    rows: List<ItemEntity>, current: String, onDismiss: () -> Unit, onSelect: (String) -> Unit
+) {
+    val locations = remember(rows) { locationCounts(rows) }
+    var query by remember { mutableStateOf("") }
+    val options = remember(locations, query) {
+        locations.entries.filter { it.key.contains(query.trim(), ignoreCase = true) }
+    }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { RecordText("LOKASYON SEÇ") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                RecordField(
+                    value = query, onValueChange = { query = it },
+                    label = { RecordText("LOKASYON ARA") },
+                    trailingIcon = { Icon(Icons.Rounded.Search, null) },
+                    modifier = Modifier.fillMaxWidth()
+                )
+                if (options.isEmpty()) {
+                    RecordText("LOKASYON BULUNAMADI", Modifier.padding(vertical = 16.dp))
+                } else {
+                    LazyColumn(Modifier.fillMaxWidth().heightIn(max = 320.dp)) {
+                        items(options, key = { it.key }) { entry ->
+                            val selected = entry.key.equals(current.trim(), ignoreCase = true)
+                            Row(Modifier.fillMaxWidth().clickable { onSelect(entry.key) }
+                                .heightIn(min = 54.dp).padding(horizontal = 6.dp, vertical = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Icon(if (selected) Icons.Rounded.CheckCircle else Icons.Rounded.LocationOn,
+                                    null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.primary)
+                                RecordText(entry.key, Modifier.weight(1f), fontWeight = FontWeight.SemiBold)
+                                RecordText("${entry.value} KAYIT", style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                            Divider(color = MaterialTheme.colorScheme.outlineVariant)
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = { onSelect("") }) { RecordText("TÜM LOKASYONLAR") } },
+        dismissButton = { TextButton(onClick = onDismiss) { RecordText("İPTAL") } }
+    )
 }
 
 @Composable
@@ -639,7 +729,7 @@ fun SearchDialog(
                 RecordField(
                     value = lokasyonNo,
                     onValueChange = { lokasyonNo = it },
-                    label = { RecordText("Lokasyon No / Barkodu") },
+                    label = { RecordText("LOKASYON KODU") },
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true
                 )

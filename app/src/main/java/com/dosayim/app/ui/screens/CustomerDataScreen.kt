@@ -50,7 +50,22 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.dosayim.app.data.entity.CustomerDataEntity
-import com.dosayim.app.data.entity.matches
+import com.dosayim.app.data.entity.CountFilter
+import com.dosayim.app.data.entity.CustomerResults
+import com.dosayim.app.data.entity.plate
+import com.dosayim.app.data.repository.ItemRepository
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.runtime.key
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextAlign
 import com.dosayim.app.data.repository.CustomerDataRepository
 import com.dosayim.app.ui.viewmodel.CustomerDataViewModel
 import com.dosayim.app.ui.viewmodel.CustomerDataViewModelFactory
@@ -59,18 +74,22 @@ import com.dosayim.app.ui.viewmodel.CustomerDataViewModelFactory
 @Composable
 fun CustomerDataScreen(
     customerDataRepository: CustomerDataRepository,
+    itemRepository: ItemRepository,
     onCreateFromCustomer: (Int) -> Unit,
     onNavigateBack: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
     val viewModel: CustomerDataViewModel = viewModel(
-        factory = CustomerDataViewModelFactory(customerDataRepository, context)
+        factory = CustomerDataViewModelFactory(customerDataRepository, itemRepository, context.applicationContext)
     )
     val state by viewModel.state.collectAsState()
 
-    var query by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("") }
-    val results = remember(state.items, query) { state.items.filter { it.matches(query) } }
+    val focus = LocalFocusManager.current
+    var query by rememberSaveable { mutableStateOf("") }
+    var filter by rememberSaveable { mutableStateOf(CountFilter.ALL) }
+    val counts = remember(state.items, query) { CustomerResults(state.items, query) }
+    val results = counts[filter]
     var showForm by remember { mutableStateOf(false) }
     var editing by remember { mutableStateOf<CustomerDataEntity?>(null) }
     var itemToDelete by remember { mutableStateOf<CustomerDataEntity?>(null) }
@@ -150,10 +169,19 @@ fun CustomerDataScreen(
                     else IconButton(onClick = { query = "" }) { Icon(Icons.Rounded.Close, "ARAMAYI TEMİZLE") }
                 },
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp))
-            RecordText("${results.size} KAYIT", Modifier.padding(start = 16.dp, top = 10.dp),
-                style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+            if (!state.isLoading && state.items.isNotEmpty()) {
+                CountFilters(counts, filter) {
+                    focus.clearFocus()
+                    filter = it
+                }
+            }
             when {
-                results.isEmpty() && state.items.isNotEmpty() -> RecordText("EŞLEŞME YOK", Modifier.padding(20.dp))
+                results.isEmpty() && state.items.isNotEmpty() -> RecordText(
+                    when {
+                        query.isNotBlank() -> "ARAMA VE FİLTREYLE EŞLEŞEN KAYIT YOK"
+                        filter == CountFilter.PENDING -> "TÜM PLAKALAR SAYILDI"
+                        else -> "HENÜZ SAYILAN KAYIT YOK"
+                    }, Modifier.padding(20.dp), style = MaterialTheme.typography.bodyMedium)
                 state.isLoading -> {
                     CircularProgressIndicator(modifier = Modifier.align(Alignment.CenterHorizontally))
                 }
@@ -179,15 +207,17 @@ fun CustomerDataScreen(
                         )
                     }
                 }
-                else -> {
+                else -> key(query, filter) {
                     LazyColumn(
                         modifier = Modifier.fillMaxSize(),
                         contentPadding = PaddingValues(16.dp, 12.dp, 16.dp, 92.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        items(results, key = { it.id }) { item ->
+                        items(results, key = { it.customer.id }) { row ->
+                            val item = row.customer
                             CustomerCard(
                                 item = item,
+                                counted = row.counted,
                                 onCreate = { onCreateFromCustomer(item.id) },
                                 onEdit = {
                                     editing = item
@@ -295,38 +325,85 @@ fun CustomerDataScreen(
 }
 
 @Composable
+private fun countColor(filter: CountFilter): Color {
+    val colors = MaterialTheme.colorScheme
+    val dark = colors.surface.luminance() < 0.5f
+    return when (filter) {
+        CountFilter.ALL -> colors.secondary
+        CountFilter.COUNTED -> if (dark) Color(0xFF83E6A4) else Color(0xFF12683C)
+        CountFilter.PENDING -> if (dark) Color(0xFFFFA59F) else Color(0xFFAA2630)
+    }
+}
+
+@Composable
+private fun CountFilters(counts: CustomerResults, filter: CountFilter, onSelect: (CountFilter) -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Row(Modifier.fillMaxWidth().selectableGroup().padding(horizontal = 16.dp, vertical = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        CountFilter.values().forEach { option ->
+            val active = option == filter
+            val accent = countColor(option)
+            Surface(
+                modifier = Modifier.weight(1f), shape = MaterialTheme.shapes.medium,
+                color = if (active) accent else accent.copy(alpha = 0.075f).compositeOver(colors.surface),
+                contentColor = if (active) {
+                    if (accent.luminance() < 0.35f) Color.White else Color(0xFF10212B)
+                } else accent,
+                border = BorderStroke(1.dp, accent.copy(alpha = if (active) 1f else 0.32f))
+            ) {
+                Column(Modifier.fillMaxWidth().selectable(active, role = Role.Tab, onClick = { onSelect(option) })
+                    .heightIn(min = 60.dp).padding(horizontal = 2.dp, vertical = 8.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                    RecordText(counts[option].size.toString(), style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold)
+                    RecordText(option.title, style = MaterialTheme.typography.labelSmall,
+                        textAlign = TextAlign.Center, fontWeight = FontWeight.Bold)
+                }
+            }
+        }
+    }
+}
+
+@Composable
 private fun CustomerCard(
     item: CustomerDataEntity,
+    counted: Boolean,
     onCreate: () -> Unit,
     onEdit: () -> Unit,
     onDelete: () -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
+    val status = if (counted) CountFilter.COUNTED else CountFilter.PENDING
+    val accent = countColor(status)
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(20.dp),
-        color = colors.surface,
-        border = androidx.compose.foundation.BorderStroke(1.dp, colors.outlineVariant)
+        color = accent.copy(alpha = 0.055f).compositeOver(colors.surface),
+        border = BorderStroke(1.dp, accent.copy(alpha = 0.45f))
     ) {
         Column(Modifier.clickable(onClickLabel = "KAYIT EKLE FORMUNU AÇ", onClick = onCreate)) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Surface(shape = RoundedCornerShape(9.dp), color = colors.primaryContainer,
-                        modifier = Modifier.weight(1f, fill = false)) {
-                        Row(Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                    RecordText(item.plate.ifBlank { "PLAKA YOK" }, Modifier.weight(1f).padding(end = 8.dp),
+                        color = accent, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
+                    Surface(shape = RoundedCornerShape(10.dp), contentColor = accent,
+                        color = accent.copy(alpha = 0.12f).compositeOver(colors.surface)) {
+                        Row(Modifier.padding(horizontal = 9.dp, vertical = 6.dp),
                             verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Rounded.Pin, null, Modifier.size(18.dp))
-                            Spacer(Modifier.width(6.dp))
-                            RecordText(item.barkod.ifBlank { item.seriNo.ifBlank { "PLAKA YOK" } },
-                                fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleSmall)
+                            Icon(if (counted) Icons.Rounded.CheckCircle else Icons.Rounded.Cancel,
+                                null, Modifier.size(17.dp))
+                            Spacer(Modifier.width(5.dp))
+                            RecordText(status.title, fontWeight = FontWeight.Bold,
+                                style = MaterialTheme.typography.labelMedium)
                         }
                     }
-                    Spacer(Modifier.width(12.dp))
+                }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    RecordText(item.urunAdi.ifBlank { "ÜRÜN ADI YOK" }, Modifier.weight(1f).padding(end = 8.dp),
+                        style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                     RecordText("${item.adet} ADET", style = MaterialTheme.typography.labelMedium,
                         color = colors.onSurfaceVariant)
                 }
-                RecordText(item.urunAdi.ifBlank { "ÜRÜN ADI YOK" },
-                    style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                 val details = listOf(item.kategori, item.marka, item.model).filter { it.isNotBlank() }
                 if (details.isNotEmpty()) RecordText(details.joinToString(" • "),
                     style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)

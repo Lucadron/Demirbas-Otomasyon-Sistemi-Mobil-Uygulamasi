@@ -15,6 +15,61 @@ class RecordsTest {
     private val customer = CustomerDataEntity(11, urunAdi = "araç", barkod = "34 AB 123", cariKod = "001200")
     private val draft = ItemFormState(seriNo = "34ab123", barkod = 321, urunAdi = "TEST", lokasyonNo = "A", isDirty = true)
 
+    @Test fun countRequiresAnExactNonEmptyPlateAndIgnoresLocation() {
+        val customers = listOf(
+            customer.copy(lokasyonNo = "FARKLI"),
+            customer.copy(id = 12, barkod = "34 AB 12"),
+            customer.copy(id = 13, barkod = "", seriNo = ""),
+            customer.copy(id = 14, barkod = " -- "),
+            customer.copy(id = 15, barkod = "06 BB 777", seriNo = "34 AB 123"),
+            customer.copy(id = 16, barkod = "34ab123")
+        )
+        val rows = customerCountRows(customers, listOf("", "-", item.seriNo, "34 AB 123"))
+        assertEquals(listOf(11, 16), rows.filter { it.counted }.map { it.customer.id })
+        assertEquals(listOf(12, 13, 14, 15), rows.filterNot { it.counted }.map { it.customer.id })
+    }
+
+    @Test fun countTracksSavedPlatesIncludingLegacySerialOnlyRows() {
+        val row = customer.copy(barkod = "  ", seriNo = "34 AB 123")
+        val plate = ItemFormState.fromCustomer(row).seriNo
+        assertEquals(row.plate, plate)
+        fun counted(vararg plates: String) = customerCountRows(listOf(row), plates.toList()).single().counted
+        assertFalse(counted())
+        assertTrue(counted(plate))
+        assertTrue(counted("34 ab-123"))
+        assertFalse(counted("34 AB 124"))
+        assertFalse(counted())
+    }
+
+    @Test fun countFiltersAndCountersRespectCustomerSearch() {
+        val rows = customerCountRows(listOf(
+            customer, customer.copy(id = 12, barkod = "06 BB 777"),
+            customer.copy(id = 13, barkod = "07 CC 888", cariKod = "9988")
+        ), listOf("34 AB 123", "07 CC 888"))
+        val results = CustomerResults(rows, "0012")
+        assertEquals(2, results[CountFilter.ALL].size)
+        assertEquals(11, results[CountFilter.COUNTED].single().customer.id)
+        assertEquals(12, results[CountFilter.PENDING].single().customer.id)
+        assertEquals(2, CustomerResults(rows, "")[CountFilter.COUNTED].size)
+        assertTrue(CustomerResults(rows, "no match")[CountFilter.ALL].isEmpty())
+    }
+
+    @Test fun locationCodeIsExactAndCombinesWithSearchAndBarcodeRange() {
+        val a = item.copy(lokasyonNo = "A-1")
+        val b = item.copy(id = 8, barkod = 568, lokasyonNo = " a-1 ")
+        val c = item.copy(id = 9, barkod = 569, lokasyonNo = "A-10")
+        val d = item.copy(id = 10, barkod = 570, lokasyonNo = "A-1", marka = "OTHER")
+        val rows = listOf(a, b, c, d, item.copy(id = 11, lokasyonNo = " "))
+        val state = BulkManagementState(isFiltered = true, searchCriteria = SearchCriteria(lokasyonNo = " a-1 "))
+        assertEquals(listOf(a, b, d), state.resultsFor(rows))
+        assertEquals(mapOf("A-1" to 3, "A-10" to 1), locationCounts(rows))
+        val combined = state.copy(searchCriteria = SearchCriteria(
+            lokasyonNo = "A-1", genelArama = "ACME", ilkBarkod = 568, sonBarkod = 569))
+        assertEquals(listOf(b), combined.resultsFor(rows))
+        assertTrue(state.copy(searchCriteria = SearchCriteria(lokasyonNo = "A")).resultsFor(rows).isEmpty())
+        assertEquals(rows, BulkManagementState().resultsFor(rows))
+    }
+
     @Test fun turkishTextAndPath() {
         assertEquals("İZMİR IŞIK", "izmir ışık".caps())
         assertEquals("/docs/a.jpg", item.capitalized().resimDosyaYolu)

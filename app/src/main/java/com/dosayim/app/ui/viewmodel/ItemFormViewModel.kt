@@ -103,7 +103,7 @@ data class ItemFormState(
             val source = row.capitalized()
             // The customer barcode identifies the plate. The inventory tag is scanned separately.
             return ItemFormState(
-                seriNo = source.barkod.ifBlank { source.seriNo },
+                seriNo = source.plate,
                 sourceCustomer = source
             ).fillFrom(source)
         }

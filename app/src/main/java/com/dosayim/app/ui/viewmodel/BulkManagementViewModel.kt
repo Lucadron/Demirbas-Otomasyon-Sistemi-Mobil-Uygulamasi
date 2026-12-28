@@ -2,6 +2,7 @@ package com.dosayim.app.ui.viewmodel
 
 import android.content.Context
 import com.dosayim.app.data.entity.matchingFields
+import com.dosayim.app.data.entity.caps
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
@@ -68,7 +69,14 @@ internal fun BulkManagementState.resultsFor(rows: List<ItemEntity>): List<ItemEn
     return filtered.sortedWith(if (sortOrder == SortOrder.ASCENDING) order else order.reversed())
 }
 
+internal fun locationCounts(items: List<ItemEntity>): Map<String, Int> =
+    items.asSequence().map { it.lokasyonNo.trim().caps() }.filter { it.isNotEmpty() }
+        .groupingBy { it }.eachCount().toSortedMap()
+
 private fun matchesCriteria(item: ItemEntity, criteria: SearchCriteria): Boolean {
+    // Match the full code so A-1 never includes A-10 or A-11.
+    if (criteria.lokasyonNo.isNotBlank() &&
+        !item.lokasyonNo.trim().equals(criteria.lokasyonNo.trim(), ignoreCase = true)) return false
     val matchesGenelArama = criteria.genelArama.isBlank() ||
         item.matchingFields(criteria.genelArama).isNotEmpty()
     val matchesUrunAdi = criteria.urunAdi.isBlank() ||
@@ -79,8 +87,6 @@ private fun matchesCriteria(item: ItemEntity, criteria: SearchCriteria): Boolean
         item.model.contains(criteria.model, ignoreCase = true)
     val matchesSeriNo = criteria.seriNo.isBlank() ||
         item.seriNo.contains(criteria.seriNo, ignoreCase = true)
-    val matchesLokasyon = criteria.lokasyonNo.isBlank() ||
-        item.lokasyonNo.contains(criteria.lokasyonNo, ignoreCase = true)
 
     val matchesBarkodRange = if (criteria.ilkBarkod > 0 || criteria.sonBarkod > 0) {
         val ilk = if (criteria.ilkBarkod > 0) criteria.ilkBarkod else Long.MIN_VALUE
@@ -91,7 +97,7 @@ private fun matchesCriteria(item: ItemEntity, criteria: SearchCriteria): Boolean
     }
 
     return matchesGenelArama && matchesUrunAdi && matchesMarka && matchesModel && matchesSeriNo &&
-        matchesLokasyon && matchesBarkodRange
+        matchesBarkodRange
 }
 
 class BulkManagementViewModel(

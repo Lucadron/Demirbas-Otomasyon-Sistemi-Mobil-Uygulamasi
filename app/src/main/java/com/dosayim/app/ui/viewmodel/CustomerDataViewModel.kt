@@ -7,6 +7,12 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.dosayim.app.data.entity.CustomerDataEntity
+import com.dosayim.app.data.entity.CustomerCountRow
+import com.dosayim.app.data.entity.customerCountRows
+import com.dosayim.app.data.repository.ItemRepository
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.distinctUntilChanged
 import com.dosayim.app.data.repository.CustomerDataRepository
 import com.dosayim.app.utils.ExcelExporter
 import com.dosayim.app.utils.ExcelImporter
@@ -19,8 +25,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 data class CustomerDataState(
-    val items: List<CustomerDataEntity> = emptyList(),
-    val isLoading: Boolean = false,
+    val items: List<CustomerCountRow> = emptyList(),
+    val isLoading: Boolean = true,
     val isBusy: Boolean = false,
     val message: String? = null,
     val isError: Boolean = false
@@ -28,6 +34,7 @@ data class CustomerDataState(
 
 class CustomerDataViewModel(
     private val repository: CustomerDataRepository,
+    private val inventory: ItemRepository,
     private val context: Context
 ) : ViewModel() {
 
@@ -35,14 +42,11 @@ class CustomerDataViewModel(
     val state: StateFlow<CustomerDataState> = _state.asStateFlow()
 
     init {
-        observeCustomers()
-    }
-
-    private fun observeCustomers() {
         viewModelScope.launch {
-            _state.value = _state.value.copy(isLoading = true)
-            repository.allCustomers.collect { list ->
-                _state.value = _state.value.copy(items = list, isLoading = false)
+            combine(repository.allCustomers, inventory.recordedPlates.distinctUntilChanged()) { customers, plates ->
+                customerCountRows(customers, plates)
+            }.flowOn(Dispatchers.Default).collect { rows ->
+                _state.value = _state.value.copy(items = rows, isLoading = false)
             }
         }
     }
@@ -202,12 +206,13 @@ class CustomerDataViewModel(
 
 class CustomerDataViewModelFactory(
     private val repository: CustomerDataRepository,
+    private val inventory: ItemRepository,
     private val context: Context
 ) : ViewModelProvider.Factory {
     @Suppress("UNCHECKED_CAST")
     override fun <T : ViewModel> create(modelClass: Class<T>): T {
         if (modelClass.isAssignableFrom(CustomerDataViewModel::class.java)) {
-            return CustomerDataViewModel(repository, context) as T
+            return CustomerDataViewModel(repository, inventory, context) as T
         }
         throw IllegalArgumentException("Unknown ViewModel class")
     }

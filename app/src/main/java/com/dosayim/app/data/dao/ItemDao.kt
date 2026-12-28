@@ -16,6 +16,9 @@ interface ItemDao {
     @Query("SELECT * FROM items ORDER BY kayitTarihi DESC")
     fun getAllItems(): Flow<List<ItemEntity>>
 
+    @Query("SELECT seriNo FROM items WHERE seriNo != ''")
+    fun observeRecordedPlates(): Flow<List<String>>
+
     @Query("SELECT * FROM items WHERE id = :id")
     suspend fun getItemById(id: Int): ItemEntity?
 

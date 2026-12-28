@@ -205,6 +205,7 @@ fun AppNavigation(
 
         composable(Screen.CustomerData.route) {
             CustomerDataScreen(
+                itemRepository = itemRepository,
                 customerDataRepository = customerDataRepository,
                 onCreateFromCustomer = { id ->
                     navController.navigate("${Screen.Scanner.route}?customerId=$id") {

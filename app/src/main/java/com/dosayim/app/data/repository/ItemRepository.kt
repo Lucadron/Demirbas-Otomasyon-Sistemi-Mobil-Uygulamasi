@@ -11,6 +11,8 @@ class ItemRepository(private val itemDao: ItemDao) {
 
     val allItems: Flow<List<ItemEntity>> = itemDao.getAllItems().map { rows -> rows.map { it.capitalized() } }
 
+    val recordedPlates: Flow<List<String>> = itemDao.observeRecordedPlates()
+
     val itemCount: Flow<Int> = itemDao.getItemCount()
 
     val allKategoriler: Flow<List<String>> = itemDao.getAllKategoriler()
