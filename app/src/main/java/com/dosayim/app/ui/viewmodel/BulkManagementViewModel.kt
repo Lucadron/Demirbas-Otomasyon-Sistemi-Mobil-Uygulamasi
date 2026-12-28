@@ -41,9 +41,58 @@ data class BulkManagementState(
     val successMessage: String? = null,
     val searchCriteria: SearchCriteria = SearchCriteria(),
     val isFiltered: Boolean = false,
+    val duplicatesOnly: Boolean = false,
     val sortField: SortField? = null,
     val sortOrder: SortOrder = SortOrder.ASCENDING
 )
+
+internal fun BulkManagementState.resultsFor(rows: List<ItemEntity>): List<ItemEntity> {
+    val filtered = when {
+        duplicatesOnly -> {
+            val counts = rows.groupingBy { it.barkod }.eachCount()
+            rows.filter { counts.getValue(it.barkod) > 1 }
+        }
+        isFiltered -> rows.filter { matchesCriteria(it, searchCriteria) }
+        else -> rows
+    }
+    val order: Comparator<ItemEntity> = when (sortField) {
+        SortField.KATEGORI -> compareBy<ItemEntity> { it.kategori.lowercase() }
+        SortField.URUN_ADI -> compareBy { it.urunAdi.lowercase() }
+        SortField.MARKA -> compareBy { it.marka.lowercase() }
+        SortField.MODEL -> compareBy { it.model.lowercase() }
+        SortField.SERI_NO -> compareBy { it.seriNo.lowercase() }
+        SortField.BARKOD -> compareBy { it.barkod }
+        SortField.LOKASYON_NO -> compareBy { it.lokasyonNo.lowercase() }
+        null -> return filtered
+    }
+    return filtered.sortedWith(if (sortOrder == SortOrder.ASCENDING) order else order.reversed())
+}
+
+private fun matchesCriteria(item: ItemEntity, criteria: SearchCriteria): Boolean {
+    val matchesGenelArama = criteria.genelArama.isBlank() ||
+        item.matchingFields(criteria.genelArama).isNotEmpty()
+    val matchesUrunAdi = criteria.urunAdi.isBlank() ||
+        item.urunAdi.contains(criteria.urunAdi, ignoreCase = true)
+    val matchesMarka = criteria.marka.isBlank() ||
+        item.marka.contains(criteria.marka, ignoreCase = true)
+    val matchesModel = criteria.model.isBlank() ||
+        item.model.contains(criteria.model, ignoreCase = true)
+    val matchesSeriNo = criteria.seriNo.isBlank() ||
+        item.seriNo.contains(criteria.seriNo, ignoreCase = true)
+    val matchesLokasyon = criteria.lokasyonNo.isBlank() ||
+        item.lokasyonNo.contains(criteria.lokasyonNo, ignoreCase = true)
+
+    val matchesBarkodRange = if (criteria.ilkBarkod > 0 || criteria.sonBarkod > 0) {
+        val ilk = if (criteria.ilkBarkod > 0) criteria.ilkBarkod else Long.MIN_VALUE
+        val son = if (criteria.sonBarkod > 0) criteria.sonBarkod else Long.MAX_VALUE
+        item.barkod in ilk..son
+    } else {
+        true
+    }
+
+    return matchesGenelArama && matchesUrunAdi && matchesMarka && matchesModel && matchesSeriNo &&
+        matchesLokasyon && matchesBarkodRange
+}
 
 class BulkManagementViewModel(
     private val itemRepository: ItemRepository,
@@ -67,11 +116,7 @@ class BulkManagementViewModel(
             try {
                 itemRepository.allItems.collect { items ->
                     val current = _state.value
-                    val filtered = if (current.isFiltered) {
-                        applyFilter(items, current.searchCriteria)
-                    } else {
-                        items
-                    }
+                    val filtered = current.resultsFor(items)
                     _state.value = current.copy(
                         allItems = items,
                         filteredItems = filtered,
@@ -86,39 +131,6 @@ class BulkManagementViewModel(
                 )
             }
         }
-    }
-
-    /**
-     * Bir kaydın arama kriterlerine uyup uymadığını kontrol eder (AND mantığı).
-     */
-    private fun matchesCriteria(item: ItemEntity, criteria: SearchCriteria): Boolean {
-        val matchesGenelArama = criteria.genelArama.isBlank() ||
-            item.matchingFields(criteria.genelArama).isNotEmpty()
-        val matchesUrunAdi = criteria.urunAdi.isBlank() ||
-            item.urunAdi.contains(criteria.urunAdi, ignoreCase = true)
-        val matchesMarka = criteria.marka.isBlank() ||
-            item.marka.contains(criteria.marka, ignoreCase = true)
-        val matchesModel = criteria.model.isBlank() ||
-            item.model.contains(criteria.model, ignoreCase = true)
-        val matchesSeriNo = criteria.seriNo.isBlank() ||
-            item.seriNo.contains(criteria.seriNo, ignoreCase = true)
-        val matchesLokasyon = criteria.lokasyonNo.isBlank() ||
-            item.lokasyonNo.contains(criteria.lokasyonNo, ignoreCase = true)
-
-        val matchesBarkodRange = if (criteria.ilkBarkod > 0 || criteria.sonBarkod > 0) {
-            val ilk = if (criteria.ilkBarkod > 0) criteria.ilkBarkod else Long.MIN_VALUE
-            val son = if (criteria.sonBarkod > 0) criteria.sonBarkod else Long.MAX_VALUE
-            item.barkod in ilk..son
-        } else {
-            true
-        }
-
-        return matchesGenelArama && matchesUrunAdi && matchesMarka && matchesModel && matchesSeriNo &&
-            matchesLokasyon && matchesBarkodRange
-    }
-
-    private fun applyFilter(items: List<ItemEntity>, criteria: SearchCriteria): List<ItemEntity> {
-        return items.filter { matchesCriteria(it, criteria) }
     }
 
     /**
@@ -144,12 +156,13 @@ class BulkManagementViewModel(
             _state.value = _state.value.copy(
                 isLoading = true,
                 searchCriteria = criteria,
+                duplicatesOnly = false,
                 isFiltered = filtered,
                 currentPage = 0
             )
 
             try {
-                val results = applyFilter(_state.value.allItems, criteria)
+                val results = _state.value.resultsFor(_state.value.allItems)
 
                 _state.value = _state.value.copy(
                     filteredItems = results,
@@ -170,13 +183,9 @@ class BulkManagementViewModel(
      * Aramayı sıfırla - tüm kayıtları göster
      */
     fun clearSearch() {
-        _state.value = _state.value.copy(
-            filteredItems = _state.value.allItems,
-            searchCriteria = SearchCriteria(),
-            isFiltered = false,
-            currentPage = 0,
-            successMessage = null
-        )
+        val reset = _state.value.copy(searchCriteria = SearchCriteria(), isFiltered = false,
+            duplicatesOnly = false, currentPage = 0, successMessage = null)
+        _state.value = reset.copy(filteredItems = reset.resultsFor(reset.allItems))
     }
 
     /**
@@ -319,115 +328,21 @@ class BulkManagementViewModel(
         )
     }
 
-    /**
-     * Duplicate (tekrarlanan) barkodları bul
-     */
     fun findDuplicateBarcodes() {
-        viewModelScope.launch {
-            _state.value = _state.value.copy(
-                isLoading = true,
-                currentPage = 0
-            )
-
-            try {
-                // Barkodları grupla ve birden fazla olan kayıtları bul
-                val duplicateItems = _state.value.allItems
-                    .groupBy { it.barkod }
-                    .filter { (_, items) -> items.size > 1 }
-                    .flatMap { (_, items) -> items }
-                    .sortedBy { it.barkod }
-
-                _state.value = _state.value.copy(
-                    filteredItems = duplicateItems,
-                    isFiltered = true,
-                    isLoading = false,
-                    successMessage = if (duplicateItems.isNotEmpty()) {
-                        "${duplicateItems.size} adet tekrarlanan barkod bulundu!"
-                    } else {
-                        "Tekrarlanan barkod bulunamadı."
-                    }
-                )
-            } catch (e: Exception) {
-                _state.value = _state.value.copy(
-                    isLoading = false,
-                    errorMessage = "Arama hatası: ${e.message}"
-                )
-            }
-        }
+        val state = _state.value.copy(
+            currentPage = 0, searchCriteria = SearchCriteria(), isFiltered = true,
+            duplicatesOnly = true, sortField = SortField.BARKOD, sortOrder = SortOrder.ASCENDING,
+            successMessage = null
+        )
+        _state.value = state.copy(filteredItems = state.resultsFor(state.allItems))
     }
 
-    /**
-     * Sıralama yap
-     */
     fun sortBy(field: SortField) {
-        val currentField = _state.value.sortField
-        val currentOrder = _state.value.sortOrder
-
-        // Aynı alana tıklanırsa sıralama yönünü değiştir, farklı alana tıklanırsa artan sıralama yap
-        val newOrder = if (currentField == field && currentOrder == SortOrder.ASCENDING) {
-            SortOrder.DESCENDING
-        } else {
-            SortOrder.ASCENDING
-        }
-
-        val sortedItems = when (field) {
-            SortField.KATEGORI -> {
-                if (newOrder == SortOrder.ASCENDING) {
-                    _state.value.filteredItems.sortedBy { it.kategori.lowercase() }
-                } else {
-                    _state.value.filteredItems.sortedByDescending { it.kategori.lowercase() }
-                }
-            }
-            SortField.URUN_ADI -> {
-                if (newOrder == SortOrder.ASCENDING) {
-                    _state.value.filteredItems.sortedBy { it.urunAdi.lowercase() }
-                } else {
-                    _state.value.filteredItems.sortedByDescending { it.urunAdi.lowercase() }
-                }
-            }
-            SortField.MARKA -> {
-                if (newOrder == SortOrder.ASCENDING) {
-                    _state.value.filteredItems.sortedBy { it.marka.lowercase() }
-                } else {
-                    _state.value.filteredItems.sortedByDescending { it.marka.lowercase() }
-                }
-            }
-            SortField.MODEL -> {
-                if (newOrder == SortOrder.ASCENDING) {
-                    _state.value.filteredItems.sortedBy { it.model.lowercase() }
-                } else {
-                    _state.value.filteredItems.sortedByDescending { it.model.lowercase() }
-                }
-            }
-            SortField.SERI_NO -> {
-                if (newOrder == SortOrder.ASCENDING) {
-                    _state.value.filteredItems.sortedBy { it.seriNo.lowercase() }
-                } else {
-                    _state.value.filteredItems.sortedByDescending { it.seriNo.lowercase() }
-                }
-            }
-            SortField.BARKOD -> {
-                if (newOrder == SortOrder.ASCENDING) {
-                    _state.value.filteredItems.sortedBy { it.barkod }
-                } else {
-                    _state.value.filteredItems.sortedByDescending { it.barkod }
-                }
-            }
-            SortField.LOKASYON_NO -> {
-                if (newOrder == SortOrder.ASCENDING) {
-                    _state.value.filteredItems.sortedBy { it.lokasyonNo.lowercase() }
-                } else {
-                    _state.value.filteredItems.sortedByDescending { it.lokasyonNo.lowercase() }
-                }
-            }
-        }
-
-        _state.value = _state.value.copy(
-            filteredItems = sortedItems,
-            sortField = field,
-            sortOrder = newOrder,
-            currentPage = 0  // Sıralama değişince ilk sayfaya dön
-        )
+        val current = _state.value
+        val order = if (field == current.sortField && current.sortOrder == SortOrder.ASCENDING)
+            SortOrder.DESCENDING else SortOrder.ASCENDING
+        val sorted = current.copy(sortField = field, sortOrder = order, currentPage = 0)
+        _state.value = sorted.copy(filteredItems = sorted.resultsFor(sorted.allItems))
     }
 }
 

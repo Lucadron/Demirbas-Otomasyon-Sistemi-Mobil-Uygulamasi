@@ -80,8 +80,12 @@ fun AppNavigation(
         }
 
         composable(
-            route = "${Screen.Scanner.route}?catalogId={catalogId}&customerId={customerId}",
+            route = "${Screen.Scanner.route}?catalogId={catalogId}&customerId={customerId}&itemId={itemId}",
             arguments = listOf(
+                navArgument("itemId") {
+                    type = NavType.IntType
+                    defaultValue = -1
+                },
                 navArgument("customerId") {
                     type = NavType.IntType
                     defaultValue = -1
@@ -92,10 +96,11 @@ fun AppNavigation(
                 }
             )
         ) { backStackEntry ->
+            val itemId = backStackEntry.arguments?.getInt("itemId") ?: -1
             val customerId = backStackEntry.arguments?.getInt("customerId") ?: -1
             val catalogId = backStackEntry.arguments?.getInt("catalogId") ?: -1
             val viewModel: ItemFormViewModel = viewModel(
-                factory = ItemFormViewModelFactory(itemRepository, context.applicationContext, customerDataRepository, customerId)
+                factory = ItemFormViewModelFactory(itemRepository, context.applicationContext, customerDataRepository, customerId, itemId)
             )
             MainCountScreen(
                 viewModel = viewModel,
@@ -105,10 +110,16 @@ fun AppNavigation(
                 catalogRepository = catalogRepository,
                 catalogId = catalogId,
                 onNavigateBack = {
-                    if (customerId > 0) navController.popBackStack() else navigateToHome()
+                    if (!navController.popBackStack()) navigateToHome()
                 },
                 onNavigateToBulkManagement = {
-                    navController.navigate(Screen.BulkManagement.route)
+                    if (navController.previousBackStackEntry?.destination?.route == Screen.BulkManagement.route) {
+                        navController.popBackStack()
+                    } else {
+                        navController.navigate(Screen.BulkManagement.route) {
+                            popUpTo(backStackEntry.destination.id) { inclusive = true }
+                        }
+                    }
                 },
                 onNavigateToCatalog = {
                     navController.navigate(Screen.Catalog.route)
@@ -127,9 +138,7 @@ fun AppNavigation(
                 },
                 onExportData = {
                     navController.navigate(Screen.Export.route)
-                },
-                onImportData = { },
-                onDownloadTemplate = { }
+                }
             )
         }
 
@@ -139,7 +148,7 @@ fun AppNavigation(
             )
             KategoriYonetimScreen(
                 viewModel = viewModel,
-                onNavigateBack = navigateToHome
+                onNavigateBack = { navController.popBackStack() }
             )
         }
 
@@ -149,7 +158,7 @@ fun AppNavigation(
             )
             LokasyonYonetimScreen(
                 viewModel = viewModel,
-                onNavigateBack = navigateToHome
+                onNavigateBack = { navController.popBackStack() }
             )
         }
 
@@ -169,13 +178,16 @@ fun AppNavigation(
             )
             ExportScreen(
                 viewModel = viewModel,
-                onNavigateBack = navigateToHome
+                onNavigateBack = { navController.popBackStack() }
             )
         }
 
         composable(Screen.BulkManagement.route) {
             BulkManagementScreen(
                 onAddItem = { navController.navigate(Screen.Scanner.route) },
+                onOpenItem = { id ->
+                    navController.navigate("${Screen.Scanner.route}?itemId=$id") { launchSingleTop = true }
+                },
                 itemRepository = itemRepository,
                 onNavigateBack = navigateToHome
             )

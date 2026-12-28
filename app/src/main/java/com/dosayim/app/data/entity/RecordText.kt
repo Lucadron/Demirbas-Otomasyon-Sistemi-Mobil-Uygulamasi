@@ -65,6 +65,8 @@ class PlateIndex(items: List<ItemEntity>, customers: List<CustomerDataEntity>) {
     fun barcodeUsed(code: Long, exclude: Int) =
         code > 0 && barcodes[code].orEmpty().any { it.id != exclude }
 
+    fun firstUsedBarcode(range: LongRange): Long? = range.firstOrNull { barcodeUsed(it, 0) }
+
     fun customers(key: String): List<CustomerDataEntity> =
         if (key.isEmpty()) emptyList() else byBarcode[key] ?: bySerial[key].orEmpty()
 }

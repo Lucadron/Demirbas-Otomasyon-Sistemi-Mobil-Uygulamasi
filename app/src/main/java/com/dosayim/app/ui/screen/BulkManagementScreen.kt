@@ -1,6 +1,7 @@
 package com.dosayim.app.ui.screen
 
 import com.dosayim.app.ui.components.RecordField
+import com.dosayim.app.ui.components.RecordActions
 import com.dosayim.app.ui.components.RecordText
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -45,6 +46,7 @@ import kotlinx.coroutines.launch
 fun BulkManagementScreen(
     itemRepository: ItemRepository,
     onAddItem: () -> Unit,
+    onOpenItem: (Int) -> Unit,
     onNavigateBack: () -> Unit
 ) {
     val context = LocalContext.current
@@ -58,27 +60,37 @@ fun BulkManagementScreen(
     // Dialog states
     var showSearchDialog by remember { mutableStateOf(false) }
     var showDeleteDialog by remember { mutableStateOf(false) }
+    var batchMenu by remember { mutableStateOf(false) }
     var showEditDialog by remember { mutableStateOf(false) }
 
     // Barkod aralığı filtre alanları
-    var ilkBarkodText by remember { mutableStateOf(state.searchCriteria.ilkBarkod.takeIf { it > 0 }?.toString().orEmpty()) }
-    var sonBarkodText by remember { mutableStateOf(state.searchCriteria.sonBarkod.takeIf { it > 0 }?.toString().orEmpty()) }
-    var lokasyonText by remember { mutableStateOf(state.searchCriteria.genelArama) }
-    var showLokasyonScanner by remember { mutableStateOf(false) }
+    var ilkBarkodText by remember(state.searchCriteria) { mutableStateOf(state.searchCriteria.ilkBarkod.takeIf { it > 0 }?.toString().orEmpty()) }
+    var sonBarkodText by remember(state.searchCriteria) { mutableStateOf(state.searchCriteria.sonBarkod.takeIf { it > 0 }?.toString().orEmpty()) }
+    var generalQuery by remember(state.searchCriteria) { mutableStateOf(state.searchCriteria.genelArama) }
+    var showSearchScanner by remember { mutableStateOf(false) }
 
     // Satır bazlı işlemler
     var itemToDelete by remember { mutableStateOf<ItemEntity?>(null) }
     var itemToEdit by remember { mutableStateOf<ItemEntity?>(null) }
 
+    fun searchWithInputs(query: String) {
+        focusManager.clearFocus()
+        viewModel.search(state.searchCriteria.copy(
+            genelArama = query.trim(),
+            ilkBarkod = ilkBarkodText.toLongOrNull() ?: 0L,
+            sonBarkod = sonBarkodText.toLongOrNull() ?: 0L
+        ))
+    }
+
     // Genel arama için barkod okutma ekranı
-    if (showLokasyonScanner) {
+    if (showSearchScanner) {
         BarcodeScannerScreen(
             onBarcodeDetected = { barcode ->
-                lokasyonText = barcode.caps()
-                viewModel.search(SearchCriteria(genelArama = lokasyonText, ilkBarkod = ilkBarkodText.toLongOrNull() ?: 0, sonBarkod = sonBarkodText.toLongOrNull() ?: 0))
-                showLokasyonScanner = false
+                generalQuery = barcode.caps()
+                searchWithInputs(generalQuery)
+                showSearchScanner = false
             },
-            onClose = { showLokasyonScanner = false }
+            onClose = { showSearchScanner = false }
         )
         return
     }
@@ -89,12 +101,12 @@ fun BulkManagementScreen(
                 title = {
                     RecordText(
                         "TÜM KAYITLAR",
-                        style = MaterialTheme.typography.titleLarge
+                        style = MaterialTheme.typography.titleMedium
                     )
                 },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
-                        Icon(Icons.Rounded.Home, contentDescription = "Ana Sayfa")
+                        Icon(Icons.Rounded.ArrowBack, contentDescription = "GERİ")
                     }
                 },
                 actions = {
@@ -113,47 +125,23 @@ fun BulkManagementScreen(
                 .verticalScroll(rememberScrollState())
                 .padding(16.dp)
         ) {
-            // Barkod aralığı filtresi (İlk - Son barkod)
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                RecordField(
-                    value = ilkBarkodText,
-                    onValueChange = { input -> ilkBarkodText = input.filter { it.isDigit() } },
-                    label = { RecordText("İlk Barkod") },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    modifier = Modifier.weight(1f)
-                )
-                RecordField(
-                    value = sonBarkodText,
-                    onValueChange = { input -> sonBarkodText = input.filter { it.isDigit() } },
-                    label = { RecordText("Son Barkod") },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    modifier = Modifier.weight(1f)
-                )
-            }
-
-            Spacer(Modifier.height(8.dp))
-
             // Genel arama filtresi (tüm alanlarda arar - yazarak veya okutarak)
             RecordField(
-                value = lokasyonText,
-                onValueChange = { lokasyonText = it },
+                value = generalQuery,
+                onValueChange = { generalQuery = it },
                 label = { RecordText("GENEL ARAMA") },
                 placeholder = { RecordText("PLAKA, BARKOD, ÜRÜN…") },
+                keyboardOptions = KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Search),
+                keyboardActions = androidx.compose.foundation.text.KeyboardActions(onSearch = { searchWithInputs(generalQuery) }),
                 singleLine = true,
                 trailingIcon = {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        if (lokasyonText.isNotEmpty()) {
-                            IconButton(onClick = { lokasyonText = ""; viewModel.clearSearch() }) {
+                        if (generalQuery.isNotEmpty()) {
+                            IconButton(onClick = { generalQuery = ""; searchWithInputs("") }) {
                                 Icon(Icons.Rounded.Clear, contentDescription = "Aramayı Temizle")
                             }
                         }
-                        IconButton(onClick = { showLokasyonScanner = true }) {
+                        IconButton(onClick = { showSearchScanner = true }) {
                             Icon(
                                 imageVector = Icons.Rounded.QrCodeScanner,
                                 contentDescription = "Barkod Okut",
@@ -167,6 +155,32 @@ fun BulkManagementScreen(
 
             Spacer(Modifier.height(8.dp))
 
+            // Barkod aralığı filtresi (İlk - Son barkod)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                RecordField(
+                    value = ilkBarkodText,
+                    onValueChange = { input -> ilkBarkodText = input.filter { it.isDigit() } },
+                    label = { RecordText("İLK BARKOD") },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    modifier = Modifier.weight(1f)
+                )
+                RecordField(
+                    value = sonBarkodText,
+                    onValueChange = { input -> sonBarkodText = input.filter { it.isDigit() } },
+                    label = { RecordText("SON BARKOD") },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    modifier = Modifier.weight(1f)
+                )
+            }
+
+            Spacer(Modifier.height(8.dp))
+
             // Barkod ile Bul / Temizle
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -174,14 +188,7 @@ fun BulkManagementScreen(
             ) {
                 Button(
                     onClick = {
-                        focusManager.clearFocus()
-                        viewModel.search(
-                            SearchCriteria(
-                                genelArama = lokasyonText.trim(),
-                                ilkBarkod = ilkBarkodText.toLongOrNull() ?: 0L,
-                                sonBarkod = sonBarkodText.toLongOrNull() ?: 0L
-                            )
-                        )
+                        searchWithInputs(generalQuery)
                     },
                     modifier = Modifier.weight(1f)
                 ) {
@@ -194,7 +201,7 @@ fun BulkManagementScreen(
                     onClick = {
                         ilkBarkodText = ""
                         sonBarkodText = ""
-                        lokasyonText = ""
+                        generalQuery = ""
                         viewModel.clearSearch()
                     },
                     modifier = Modifier.weight(1f)
@@ -207,63 +214,33 @@ fun BulkManagementScreen(
 
             Spacer(Modifier.height(8.dp))
 
-            // İşlem butonları
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                OutlinedButton(
-                    onClick = { showSearchDialog = true },
-                    contentPadding = PaddingValues(horizontal = 6.dp),
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Icon(Icons.Rounded.ManageSearch, null, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(4.dp))
-                    RecordText(
-                        "Detaylı",
-                        style = MaterialTheme.typography.labelMedium,
-                        maxLines = 1,
-                        softWrap = false
-                    )
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically) {
+                TextButton(onClick = { showSearchDialog = true }, contentPadding = PaddingValues(4.dp)) {
+                    Icon(Icons.Rounded.Tune, null, Modifier.size(18.dp))
+                    val activeFilters = with(state.searchCriteria) {
+                        listOf(urunAdi, marka, model, seriNo, lokasyonNo).count { it.isNotBlank() }
+                    }
+                    RecordText(if (activeFilters > 0) " FİLTRELER ($activeFilters)" else " FİLTRELER",
+                        style = MaterialTheme.typography.labelMedium)
                 }
-
-                Button(
-                    onClick = { showDeleteDialog = true },
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.error
-                    ),
-                    enabled = state.isFiltered && state.filteredItems.isNotEmpty(),
-                    contentPadding = PaddingValues(horizontal = 6.dp),
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Icon(Icons.Rounded.DeleteSweep, null, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(4.dp))
-                    RecordText(
-                        "Toplu Sil",
-                        style = MaterialTheme.typography.labelMedium,
-                        maxLines = 1,
-                        softWrap = false
-                    )
-                }
-
-                Button(
-                    onClick = { showEditDialog = true },
-                    enabled = state.filteredItems.isNotEmpty(),
-                    contentPadding = PaddingValues(horizontal = 6.dp),
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Icon(Icons.Rounded.Edit, null, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(4.dp))
-                    RecordText(
-                        "Düzenle",
-                        style = MaterialTheme.typography.labelMedium,
-                        maxLines = 1,
-                        softWrap = false
-                    )
+                Box {
+                    TextButton(onClick = { batchMenu = true }, contentPadding = PaddingValues(4.dp)) {
+                        RecordText("TOPLU İŞLEMLER", style = MaterialTheme.typography.labelMedium)
+                        Icon(Icons.Rounded.ExpandMore, null)
+                    }
+                    DropdownMenu(expanded = batchMenu, onDismissRequest = { batchMenu = false }) {
+                        DropdownMenuItem(text = { RecordText("TOPLU DÜZENLE") },
+                            leadingIcon = { Icon(Icons.Rounded.Edit, null) },
+                            enabled = state.filteredItems.isNotEmpty(),
+                            onClick = { batchMenu = false; showEditDialog = true })
+                        DropdownMenuItem(text = { RecordText("TOPLU SİL") },
+                            leadingIcon = { Icon(Icons.Rounded.DeleteSweep, null) },
+                            enabled = state.isFiltered && state.filteredItems.isNotEmpty(),
+                            onClick = { batchMenu = false; showDeleteDialog = true })
+                    }
                 }
             }
-
-            Spacer(Modifier.height(12.dp))
 
             // Başarı/Hata mesajları
             state.successMessage?.let { message ->
@@ -314,7 +291,8 @@ fun BulkManagementScreen(
 
             // Kayıt sayısı bilgisi
             RecordText(
-                text = "Toplam ${state.filteredItems.size} kayıt",
+                text = if (state.duplicatesOnly) "${state.filteredItems.size} KAYIT • YİNELENEN BARKODLAR"
+                    else "${state.filteredItems.size} KAYIT",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
             )
@@ -339,6 +317,7 @@ fun BulkManagementScreen(
             } else {
                 viewModel.getCurrentPageItems().forEach { item ->
                     RecordCard(item, state.searchCriteria.genelArama,
+                        onOpen = { focusManager.clearFocus(); onOpenItem(item.id) },
                         onEdit = { itemToEdit = item }, onDelete = { itemToDelete = item })
                 }
             }
@@ -357,16 +336,21 @@ fun BulkManagementScreen(
     // Arama Dialog
     if (showSearchDialog) {
         SearchDialog(
+            initial = state.searchCriteria.copy(
+                genelArama = generalQuery.trim(), ilkBarkod = ilkBarkodText.toLongOrNull() ?: 0L,
+                sonBarkod = sonBarkodText.toLongOrNull() ?: 0L),
             onDismiss = { showSearchDialog = false },
             onSearch = { criteria ->
                 viewModel.search(criteria)
                 showSearchDialog = false
             },
             onClear = {
+                generalQuery = ""; ilkBarkodText = ""; sonBarkodText = ""
                 viewModel.clearSearch()
                 showSearchDialog = false
             },
             onFindDuplicates = {
+                generalQuery = ""; ilkBarkodText = ""; sonBarkodText = ""
                 viewModel.findDuplicateBarcodes()
                 showSearchDialog = false
             }
@@ -445,36 +429,47 @@ fun BulkManagementScreen(
 }
 
 @Composable
-private fun RecordCard(item: ItemEntity, query: String, onEdit: () -> Unit, onDelete: () -> Unit) {
+private fun RecordCard(item: ItemEntity, query: String, onOpen: () -> Unit, onEdit: () -> Unit, onDelete: () -> Unit) {
     val found = item.matchingFields(query)
-    Card(Modifier.fillMaxWidth().padding(vertical = 5.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
-        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            if (found.isNotEmpty()) {
-                Surface(color = MaterialTheme.colorScheme.primaryContainer, shape = MaterialTheme.shapes.small) {
+    val colors = MaterialTheme.colorScheme
+    Surface(
+        modifier = Modifier.fillMaxWidth().padding(vertical = 5.dp),
+        shape = MaterialTheme.shapes.large,
+        border = androidx.compose.foundation.BorderStroke(1.dp, colors.outlineVariant)
+    ) {
+        Column {
+            Column(Modifier.fillMaxWidth().clickable(onClickLabel = "KAYDA GİT", onClick = onOpen).padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (found.isNotEmpty()) {
                     RecordText(found.joinToString("  •  ") { "$it BULUNDU" },
-                        Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                        style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
-                }
-            }
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    RecordText(item.urunAdi.ifBlank { "İSİMSİZ ÜRÜN" }, style = MaterialTheme.typography.titleMedium,
+                        color = colors.primary, style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.Bold)
-                    RecordText("BARKOD  ${item.barkod}   •   ADET  ${item.adet}",
-                        style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
                 }
-                IconButton(onClick = onEdit) { Icon(Icons.Rounded.Edit, "DÜZENLE") }
-                IconButton(onClick = onDelete) { Icon(Icons.Rounded.Delete, "SİL", tint = MaterialTheme.colorScheme.error) }
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Surface(Modifier.weight(1f, fill = false), shape = MaterialTheme.shapes.small,
+                        color = colors.primaryContainer) {
+                        RecordText("BARKOD  ${item.barkod}", Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                            style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                    }
+                    RecordText("${item.adet} ADET", style = MaterialTheme.typography.labelMedium,
+                        color = colors.onSurfaceVariant)
+                }
+                RecordText(item.urunAdi.ifBlank { "ÜRÜN ADI YOK" }, style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold)
+                val info = listOf(item.kategori, item.marka, item.model).filter { it.isNotBlank() }.joinToString(" • ")
+                if (info.isNotBlank()) RecordText(info, style = MaterialTheme.typography.bodyMedium,
+                    color = colors.onSurfaceVariant)
+                listOf("PLAKA / SERİ" to item.seriNo, "LOKASYON" to item.lokasyonNo, "ZİMMET" to item.zimmet,
+                    "SAYIM NOTU" to item.sayimNotu, "AÇIKLAMA" to item.aciklama).forEach { (name, value) ->
+                    if (!value.isNullOrBlank()) Row {
+                        RecordText(name, Modifier.width(88.dp), style = MaterialTheme.typography.labelMedium,
+                            color = colors.onSurfaceVariant)
+                        RecordText(value, Modifier.weight(1f), style = MaterialTheme.typography.bodySmall,
+                            fontWeight = FontWeight.SemiBold)
+                    }
+                }
             }
-            if (item.seriNo.isNotBlank()) RecordText("PLAKA / SERİ NO  ${item.seriNo}", fontWeight = FontWeight.SemiBold)
-            val info = listOf(item.kategori, item.marka, item.model).filter { it.isNotBlank() }.joinToString(" • ")
-            if (info.isNotBlank()) RecordText(info, style = MaterialTheme.typography.bodyMedium)
-            listOf("LOKASYON" to item.lokasyonNo, "ZİMMET" to item.zimmet,
-                "SAYIM NOTU" to item.sayimNotu, "AÇIKLAMA" to item.aciklama).forEach { (name, value) ->
-                if (!value.isNullOrBlank()) RecordText("$name  $value", style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
+            RecordActions(create = false, onOpen = onOpen, onEdit = onEdit, onDelete = onDelete)
         }
     }
 }
@@ -579,59 +574,35 @@ fun PaginationControls(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SearchDialog(
+    initial: SearchCriteria,
     onDismiss: () -> Unit,
     onSearch: (SearchCriteria) -> Unit,
     onClear: () -> Unit,
     onFindDuplicates: () -> Unit
 ) {
-    var urunAdi by remember { mutableStateOf("") }
-    var marka by remember { mutableStateOf("") }
-    var model by remember { mutableStateOf("") }
-    var seriNo by remember { mutableStateOf("") }
-    var lokasyonNo by remember { mutableStateOf("") }
-    var ilkBarkod by remember { mutableStateOf("") }
-    var sonBarkod by remember { mutableStateOf("") }
+    var urunAdi by remember { mutableStateOf(initial.urunAdi) }
+    var marka by remember { mutableStateOf(initial.marka) }
+    var model by remember { mutableStateOf(initial.model) }
+    var seriNo by remember { mutableStateOf(initial.seriNo) }
+    var lokasyonNo by remember { mutableStateOf(initial.lokasyonNo) }
+    var ilkBarkod by remember { mutableStateOf(initial.ilkBarkod.takeIf { it > 0 }?.toString().orEmpty()) }
+    var sonBarkod by remember { mutableStateOf(initial.sonBarkod.takeIf { it > 0 }?.toString().orEmpty()) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                RecordText("Detaylı Arama")
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    IconButton(
-                        onClick = onFindDuplicates,
-                        modifier = Modifier.size(40.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.CopyAll,
-                            contentDescription = "Tekrarlanan Barkodları Bul",
-                            tint = MaterialTheme.colorScheme.primary
-                        )
-                    }
-                    RecordText(
-                        text = "Tekrar Eden",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.primary,
-                        fontSize = 8.dp.value.toInt().sp
-                    )
-                }
-            }
-        },
+        title = { RecordText("FİLTRELER") },
         text = {
             Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                RecordText("Standart Alanlar", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-
+                OutlinedButton(onClick = onFindDuplicates, modifier = Modifier.fillMaxWidth(),
+                    contentPadding = PaddingValues(8.dp)) {
+                    Icon(Icons.Rounded.CopyAll, null, Modifier.size(18.dp))
+                    RecordText(" YİNELENEN BARKODLARI BUL", style = MaterialTheme.typography.labelMedium)
+                }
+                if (initial.genelArama.isNotBlank()) RecordText("ARAMA  ${initial.genelArama}",
+                    style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
                 RecordField(
                     value = urunAdi,
                     onValueChange = { urunAdi = it },
@@ -680,7 +651,7 @@ fun SearchDialog(
                 RecordField(
                     value = ilkBarkod,
                     onValueChange = { ilkBarkod = it },
-                    label = { RecordText("İlk Barkod") },
+                    label = { RecordText("İLK BARKOD") },
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
                     placeholder = { RecordText("Örn: 1001") }
@@ -689,7 +660,7 @@ fun SearchDialog(
                 RecordField(
                     value = sonBarkod,
                     onValueChange = { sonBarkod = it },
-                    label = { RecordText("Son Barkod") },
+                    label = { RecordText("SON BARKOD") },
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
                     placeholder = { RecordText("Örn: 1200") }
@@ -703,7 +674,7 @@ fun SearchDialog(
                 }
                 Button(onClick = {
                     onSearch(
-                        SearchCriteria(
+                        initial.copy(
                             urunAdi = urunAdi,
                             marka = marka,
                             model = model,

@@ -40,6 +40,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -70,7 +72,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.material3.Divider
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
-import androidx.compose.material3.FloatingActionButton
 import com.dosayim.app.ui.camera.BarcodeScannerScreen
 import com.dosayim.app.ui.components.AutocompleteTextField
 import com.dosayim.app.ui.viewmodel.ItemFormViewModel
@@ -244,123 +245,47 @@ fun MainCountScreen(
         return // Tarayıcı açıkken form gösterme
     }
 
-    // Toplu Çoğaltma Dialog
     if (showBulkDuplicateDialog) {
+        val count = bulkDuplicateCount.toIntOrNull() ?: 0
+        val codes = formState.copyRange(count)
         AlertDialog(
             onDismissRequest = { showBulkDuplicateDialog = false },
-            icon = {
-                Icon(
-                    imageVector = Icons.Rounded.ContentCopy,
-                    contentDescription = null,
-                    modifier = Modifier.size(32.dp),
-                    tint = MaterialTheme.colorScheme.primary
-                )
-            },
-            title = {
-                RecordText(
-                    text = "Toplu Çoğaltma",
-                    style = MaterialTheme.typography.headlineSmall
-                )
-            },
+            icon = { Icon(Icons.Rounded.ContentCopy, null, tint = MaterialTheme.colorScheme.primary) },
+            title = { RecordText("TOPLU KOPYALA") },
             text = {
-                Column(
-                    verticalArrangement = Arrangement.spacedBy(16.dp)
-                ) {
-                    RecordText(
-                        text = "Mevcut kaydın kopyalarını oluşturun. Her kopya farklı bir barkod alacaktır.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-
-                    if (formState.seriNo.isNotBlank()) {
-                        RecordText(
-                            text = "Yeni kopyalarda plaka ve seri no boş bırakılır.",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.error
-                        )
-                    }
-
+                Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    RecordText(formState.urunAdi, fontWeight = FontWeight.Bold)
+                    RecordText("LOKASYON  ${formState.lokasyonNo}  •  BARKOD  ${formState.barkod}",
+                        style = MaterialTheme.typography.labelMedium)
                     RecordField(
                         value = bulkDuplicateCount,
-                        onValueChange = {
-                            // Sadece sayı girişi
-                            if (it.isEmpty() || it.all { char -> char.isDigit() }) {
-                                bulkDuplicateCount = it
-                            }
-                        },
-                        label = { RecordText("Adet") },
-                        placeholder = { RecordText("Örn: 10") },
-                        singleLine = true,
+                        onValueChange = { bulkDuplicateCount = it },
+                        label = { RecordText("KOPYA SAYISI") },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         modifier = Modifier.fillMaxWidth(),
-                        supportingText = {
-                            RecordText(
-                                "Maksimum 1000 adet",
-                                style = MaterialTheme.typography.bodySmall
-                            )
-                        }
+                        isError = bulkDuplicateCount.isNotEmpty() && codes == null,
+                        supportingText = { RecordText(if (count in 1..1000 && codes == null)
+                            "BARKOD SINIRI AŞILDI" else "1 – 1000 KOPYA") }
                     )
-
-                    // Önizleme kartı
-                    if (bulkDuplicateCount.isNotEmpty() && bulkDuplicateCount.toIntOrNull() != null) {
-                        Card(
-                            colors = CardDefaults.cardColors(
-                                containerColor = MaterialTheme.colorScheme.primaryContainer
-                            )
-                        ) {
-                            Column(
-                                modifier = Modifier.padding(12.dp),
-                                verticalArrangement = Arrangement.spacedBy(4.dp)
-                            ) {
-                                RecordText(
-                                    text = "Oluşturulacak Kayıtlar:",
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = MaterialTheme.colorScheme.onPrimaryContainer
-                                )
-                                val count = bulkDuplicateCount.toInt()
-                                RecordText(
-                                    text = "• $count adet yeni kayıt",
-                                    style = MaterialTheme.typography.bodySmall
-                                )
-                                RecordText(
-                                    text = "• Barkod: ${formState.barkod} - ${formState.barkod + count - 1}",
-                                    style = MaterialTheme.typography.bodySmall
-                                )
-                            }
+                    if (codes != null) {
+                        Surface(color = MaterialTheme.colorScheme.primaryContainer, shape = MaterialTheme.shapes.small) {
+                            RecordText(if (count == 1) "YENİ BARKOD  ${codes.first}"
+                                else "YENİ BARKODLAR  ${codes.first} – ${codes.last}",
+                                Modifier.fillMaxWidth().padding(12.dp), fontWeight = FontWeight.SemiBold)
                         }
                     }
+                    RecordText("HER KOPYA 1 ADET OLARAK KAYDEDİLİR. PLAKA / SERİ NO BOŞ BIRAKILIR.",
+                        style = MaterialTheme.typography.bodySmall)
                 }
             },
             confirmButton = {
-                Button(
-                    onClick = {
-                        val count = bulkDuplicateCount.toIntOrNull()
-                        if (count != null && count > 0) {
-                            viewModel.bulkDuplicateItem(count)
-                            showBulkDuplicateDialog = false
-                            bulkDuplicateCount = ""
-                        }
-                    },
-                    enabled = bulkDuplicateCount.toIntOrNull()?.let { it > 0 && it <= 1000 } ?: false
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Check,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    RecordText("Çoğalt")
-                }
+                Button(enabled = codes != null, onClick = {
+                    showBulkDuplicateDialog = false
+                    viewModel.duplicateItem(count)
+                }) { RecordText("KOPYALA") }
             },
             dismissButton = {
-                TextButton(
-                    onClick = {
-                        showBulkDuplicateDialog = false
-                        bulkDuplicateCount = ""
-                    }
-                ) {
-                    RecordText("İptal")
-                }
+                TextButton(onClick = { showBulkDuplicateDialog = false }) { RecordText("İPTAL") }
             }
         )
     }
@@ -662,7 +587,7 @@ fun MainCountScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { RecordText(if (formState.id == 0) "KAYIT EKLE" else "KAYIT #${formState.id}",
+                title = { RecordText(if (formState.id == 0) "KAYIT EKLE" else "KAYDI DÜZENLE",
                     style = MaterialTheme.typography.titleMedium) },
                 navigationIcon = {
                     IconButton(onClick = { navigate(onNavigateBack) }) { Icon(Icons.Rounded.ArrowBack, "GERİ") }
@@ -673,11 +598,9 @@ fun MainCountScreen(
                     DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                         DropdownMenuItem(text = { RecordText("KATALOG VE NUMUNE") },
                             onClick = { menu = false; navigate(onNavigateToCatalog) })
-                        DropdownMenuItem(text = { RecordText("ÇOĞALT") },
-                            enabled = formState.id > 0 && !formState.isDirty && !formState.isLoading,
-                            onClick = { menu = false; viewModel.duplicateItem() })
-                        DropdownMenuItem(text = { RecordText("TOPLU ÇOĞALT") },
-                            enabled = formState.id > 0 && !formState.isDirty && !formState.isLoading,
+                        DropdownMenuItem(text = { RecordText("TOPLU KOPYALA") },
+                            leadingIcon = { Icon(Icons.Rounded.LibraryAdd, null) },
+                            enabled = formState.canCopy,
                             onClick = { menu = false; bulkDuplicateCount = ""; showBulkDuplicateDialog = true })
                         DropdownMenuItem(text = { RecordText("KAYDI SİL", color = MaterialTheme.colorScheme.error) },
                             enabled = formState.id > 0 && !formState.isLoading,
@@ -687,26 +610,30 @@ fun MainCountScreen(
             )
         },
         bottomBar = {
-            Surface(tonalElevation = 3.dp) {
-                Row(Modifier.fillMaxWidth().imePadding().padding(horizontal = 16.dp, vertical = 8.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Surface(tonalElevation = 2.dp) {
+                Row(Modifier.fillMaxWidth().imePadding().padding(horizontal = 12.dp, vertical = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedButton(onClick = { focus.clearFocus(); navigate { viewModel.resetForm() } },
-                        enabled = !formState.isLoading, modifier = Modifier.weight(0.85f).heightIn(min = 50.dp),
-                        contentPadding = PaddingValues(8.dp)) {
-                        Icon(Icons.Rounded.Add, null, Modifier.size(18.dp))
-                        RecordText(" YENİ")
+                        enabled = !formState.isLoading, modifier = Modifier.weight(0.75f).heightIn(min = 64.dp),
+                        shape = MaterialTheme.shapes.medium, contentPadding = PaddingValues(4.dp)) {
+                        FormAction(Icons.Rounded.Add, "YENİ")
+                    }
+                    FilledTonalButton(
+                        onClick = { focus.clearFocus(); viewModel.duplicateItem() },
+                        enabled = formState.canCopy, modifier = Modifier.weight(1.5f).heightIn(min = 64.dp),
+                        shape = MaterialTheme.shapes.medium, contentPadding = PaddingValues(4.dp)
+                    ) {
+                        FormAction(Icons.Rounded.ContentCopy, "KAYDI KOPYALA")
                     }
                     Button(onClick = { focus.clearFocus(); viewModel.saveItem() },
-                        enabled = formState.canSave, modifier = Modifier.weight(1.6f).heightIn(min = 50.dp),
-                        contentPadding = PaddingValues(8.dp)) {
-                        Icon(if (formState.isSaved) Icons.Rounded.CheckCircle else Icons.Rounded.Save,
-                            null, Modifier.size(18.dp))
-                        Spacer(Modifier.width(6.dp))
-                        RecordText(when {
-                            formState.isSaved -> "KAYDEDİLDİ"
-                            formState.id > 0 -> "GÜNCELLE"
-                            else -> "KAYDI OLUŞTUR"
-                        })
+                        enabled = formState.canSave, modifier = Modifier.weight(1.55f).heightIn(min = 64.dp),
+                        shape = MaterialTheme.shapes.medium, contentPadding = PaddingValues(4.dp)) {
+                        FormAction(if (formState.isSaved) Icons.Rounded.CheckCircle else Icons.Rounded.Save,
+                            when {
+                                formState.isSaved -> "KAYDEDİLDİ"
+                                formState.id > 0 -> "GÜNCELLE"
+                                else -> "KAYDI OLUŞTUR"
+                            })
                     }
                 }
             }
@@ -746,6 +673,33 @@ fun MainCountScreen(
                             )
                             if (info.isNotEmpty()) RecordText(info.joinToString("  •  "), style = MaterialTheme.typography.bodySmall)
                         }
+                    }
+                }
+            }
+            Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.secondaryContainer) {
+                Row(Modifier.fillMaxWidth().padding(start = 14.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f).padding(vertical = 10.dp)) {
+                        RecordText(if (formState.id > 0) "KAYIT #${formState.id}" else "YENİ KAYIT",
+                            style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+                        RecordText(when {
+                            formState.id == 0 -> "KAYITLARDA GEZİN"
+                            formState.isDirty -> "KOPYALAMAK İÇİN GÜNCELLEYİN"
+                            else -> "LOKASYON  ${formState.lokasyonNo}"
+                        }, style = MaterialTheme.typography.labelSmall)
+                    }
+                    IconButton(onClick = { navigate { viewModel.loadPreviousItem() } },
+                        enabled = !formState.isLoading && allItemsList.any { it.id < formState.id }) {
+                        Icon(Icons.Rounded.ChevronLeft, "ÖNCEKİ KAYIT")
+                    }
+                    IconButton(onClick = {
+                        sliderPosition = allItemsList.indexOfFirst { it.id == formState.id }.coerceAtLeast(0).toFloat()
+                        showQuickNavDialog = true
+                    }, enabled = !formState.isLoading && allItemsList.isNotEmpty()) {
+                        Icon(Icons.Rounded.SwapHoriz, "KAYIT SEÇ")
+                    }
+                    IconButton(onClick = { navigate { viewModel.loadNextItem() } },
+                        enabled = !formState.isLoading && allItemsList.any { it.id > formState.id }) {
+                        Icon(Icons.Rounded.ChevronRight, "SONRAKİ KAYIT")
                     }
                 }
             }
@@ -874,7 +828,6 @@ fun MainCountScreen(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                // Kategori alanı - %60 genişlik
                 Box(modifier = Modifier.weight(1f)) {
                     RecordField(
                         value = formState.kategori,
@@ -917,57 +870,6 @@ fun MainCountScreen(
                     }
                 }
 
-                // İleri/Geri navigasyon butonları - %40 genişlik
-                Row(
-                    modifier = Modifier.width(136.dp),
-                    horizontalArrangement = Arrangement.SpaceEvenly,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    // Geri butonu
-                    IconButton(
-                        onClick = { navigate { viewModel.loadPreviousItem() } },
-                        modifier = Modifier.size(48.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.ArrowBack,
-                            contentDescription = "Önceki Kayıt",
-                            modifier = Modifier.size(22.dp),
-                            tint = MaterialTheme.colorScheme.primary
-                        )
-                    }
-
-                    // Hızlı gezinti
-                    FloatingActionButton(
-                        onClick = {
-                            // Mevcut kayıt pozisyonunu bul
-                            val currentIndex = allItemsList.indexOfFirst { it.id == formState.id }
-                            sliderPosition = if (currentIndex >= 0) currentIndex.toFloat() else 0f
-                            showQuickNavDialog = allItemsList.isNotEmpty()
-                        },
-                        modifier = Modifier.size(40.dp),
-                        containerColor = MaterialTheme.colorScheme.primary,
-                        contentColor = MaterialTheme.colorScheme.onPrimary
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.SwapHoriz,
-                            contentDescription = "Hızlı Gezinti",
-                            modifier = Modifier.size(24.dp)
-                        )
-                    }
-
-                    // İleri butonu
-                    IconButton(
-                        onClick = { navigate { viewModel.loadNextItem() } },
-                        modifier = Modifier.size(48.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.ArrowForward,
-                            contentDescription = "Sonraki Kayıt",
-                            modifier = Modifier.size(22.dp),
-                            tint = MaterialTheme.colorScheme.primary
-                        )
-                    }
-                }
             }
 
             // 2. Ürün Adı - Tam genişlik
@@ -1342,5 +1244,14 @@ private fun SectionTitle(title: String, icon: androidx.compose.ui.graphics.vecto
         RecordText(title, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary,
             fontWeight = FontWeight.Bold)
         Divider(Modifier.weight(1f), color = MaterialTheme.colorScheme.outlineVariant)
+    }
+}
+
+@Composable
+private fun FormAction(icon: androidx.compose.ui.graphics.vector.ImageVector, title: String) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Icon(icon, null, Modifier.size(21.dp))
+        RecordText(title, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold,
+            textAlign = TextAlign.Center)
     }
 }

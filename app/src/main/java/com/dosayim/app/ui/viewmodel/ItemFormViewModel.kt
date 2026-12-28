@@ -14,6 +14,7 @@ import com.dosayim.app.data.repository.ItemRepository
 import com.dosayim.app.utils.ImageUtils
 import com.dosayim.app.utils.NetworkUtils
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ensureActive
 import com.dosayim.app.data.entity.*
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOf
@@ -68,7 +69,36 @@ data class ItemFormState(
         )
     }
 
+    val canCopy get() = id > 0 && !isDirty && !isLoading && !isSerialChecking &&
+        barkod > 0 && urunAdi.isNotBlank() && lokasyonNo.isNotBlank()
+
+    fun copyRange(count: Int): LongRange? {
+        if (!canCopy || count !in 1..1000 || barkod > Long.MAX_VALUE - count) return null
+        return (barkod + 1)..(barkod + count)
+    }
+
+    fun copies(count: Int): List<ItemEntity> {
+        val codes = requireNotNull(copyRange(count)) { "GEÇERSİZ KOPYA SAYISI VEYA BARKOD ARALIĞI" }
+        return codes.map { code ->
+            ItemEntity(
+                kategori = kategori, urunAdi = urunAdi, marka = marka, model = model,
+                seriNo = "", barkod = code, adet = 1, lokasyonNo = lokasyonNo,
+                sayimNotu = sayimNotu.ifBlank { null }, aciklama = aciklama.ifBlank { null },
+                zimmet = zimmet.ifBlank { null }, resimDosyaYolu = ""
+            )
+        }
+    }
+
     companion object {
+        fun fromItem(item: ItemEntity) = ItemFormState(
+            id = item.id, kategori = item.kategori, urunAdi = item.urunAdi, marka = item.marka,
+            model = item.model, seriNo = item.seriNo, acceptedKey = item.seriNo.codeKey(),
+            barkod = item.barkod, adet = item.adet, lokasyonNo = item.lokasyonNo,
+            sayimNotu = item.sayimNotu.orEmpty(), aciklama = item.aciklama.orEmpty(),
+            zimmet = item.zimmet.orEmpty(), resimDosyaYolu = item.resimDosyaYolu,
+            kayitTarihi = item.kayitTarihi
+        )
+
         fun fromCustomer(row: CustomerDataEntity): ItemFormState {
             val source = row.capitalized()
             // The customer barcode identifies the plate. The inventory tag is scanned separately.
@@ -106,10 +136,11 @@ class ItemFormViewModel(
     private val itemRepository: ItemRepository,
     private val context: Context,
     private val customerDataRepository: CustomerDataRepository? = null,
-    customerId: Int = -1
+    customerId: Int = -1,
+    itemId: Int = -1
 ) : ViewModel() {
 
-    private val _formState = MutableStateFlow(ItemFormState(isLoading = customerId > 0))
+    private val _formState = MutableStateFlow(ItemFormState(isLoading = customerId > 0 || itemId > 0))
     val formState: StateFlow<ItemFormState> = _formState.asStateFlow()
 
     // ---- Yapay Zeka (Gemini) cihaz tanımlama durumu ----
@@ -123,7 +154,8 @@ class ItemFormViewModel(
 
     init {
         // Load once per navigation entry. Recomposition and rotation must not reset edits.
-        if (customerId > 0) viewModelScope.launch {
+        if (itemId > 0) loadItem(itemId)
+        else if (customerId > 0) viewModelScope.launch {
             try {
                 val row = customerDataRepository?.getCustomerById(customerId)
                 _formState.value = if (row == null) ItemFormState(errorMessage = "MÜŞTERİ KAYDI BULUNAMADI").checked(index)
@@ -334,24 +366,7 @@ class ItemFormViewModel(
             try {
                 val item = itemRepository.getItemById(itemId)
                 if (item != null) {
-                    _formState.value = ItemFormState(
-                        id = item.id,
-                        kategori = item.kategori,
-                        urunAdi = item.urunAdi,
-                        marka = item.marka,
-                        model = item.model,
-                        seriNo = item.seriNo,
-                        acceptedKey = item.seriNo.codeKey(),
-                        barkod = item.barkod,
-                        adet = item.adet,
-                        lokasyonNo = item.lokasyonNo,
-                        sayimNotu = item.sayimNotu ?: "",
-                        aciklama = item.aciklama ?: "",
-                        zimmet = item.zimmet ?: "",
-                        resimDosyaYolu = item.resimDosyaYolu,
-                        kayitTarihi = item.kayitTarihi,
-                        isLoading = false
-                    ).checked(index)
+                    _formState.value = ItemFormState.fromItem(item).checked(index)
                 } else error("Kayıt bulunamadı")
             } catch (e: Exception) {
                 _formState.value = _formState.value.copy(
@@ -433,7 +448,7 @@ class ItemFormViewModel(
         }
 
         // Mevcut barkod varsa 1 artır
-        val newBarkod = if (currentState.barkod > 0) {
+        val newBarkod = if (currentState.barkod in 1 until Long.MAX_VALUE) {
             currentState.barkod + 1
         } else {
             0L
@@ -446,269 +461,56 @@ class ItemFormViewModel(
         ).checked(index)
     }
 
-    /**
-     * Mevcut kaydı çoğaltır (1 adet)
-     * Barkod +1 artırılır
-     * Resim kopyalanır
-     */
-    fun duplicateItem() {
-        val currentState = _formState.value
-
-        // Minimum validasyon
-        if (currentState.isDirty || currentState.isLoading || currentState.id == 0 ||
-            currentState.urunAdi.isBlank() || currentState.barkod <= 0 || currentState.lokasyonNo.isBlank()) {
-            _formState.value = currentState.copy(
-                errorMessage = "Çoğaltmak için zorunlu alanları doldurun (Ürün Adı, Barkod, Lokasyon No)"
-            )
+    fun duplicateItem(count: Int = 1) {
+        val source = _formState.value
+        if (!source.canCopy) return
+        val codes = source.copyRange(count)
+        if (codes == null) {
+            _formState.value = source.copy(errorMessage = "BARKOD ARALIĞI VEYA KOPYA SAYISI GEÇERSİZ")
+            return
+        }
+        val conflict = index?.firstUsedBarcode(codes)
+        if (conflict != null) {
+            _formState.value = source.copy(errorMessage = "$conflict BARKODU ZATEN KAYITLI. KOPYA OLUŞTURULMADI.")
             return
         }
 
+        _formState.value = source.copy(isLoading = true, errorMessage = null)
         viewModelScope.launch {
-            _formState.value = currentState.copy(isLoading = true, errorMessage = null)
-
             try {
-                // Yeni barkod: kopyalanan ürünün barkodu değil, mevcut en büyük barkod + 1
-                val newBarkod = itemRepository.getMaxBarkod() + 1
-
-                // Lokasyon kuralı: kopyalanan ürün en son (en büyük) barkodla aynı lokasyonda ise
-                // lokasyon aynı kalır; farklı lokasyonda ise en son barkodun lokasyonu alınır.
-                val maxBarkodLokasyon = itemRepository.getLokasyonByMaxBarkod()
-                val targetLokasyon = if (currentState.lokasyonNo == maxBarkodLokasyon) {
-                    currentState.lokasyonNo
-                } else {
-                    maxBarkodLokasyon.ifBlank { currentState.lokasyonNo }
-                }
-
-                // Mükerrer barkod kontrolu
-                val allItems = itemRepository.allItems.first()
-                val isDuplicate = allItems.any { it.barkod == newBarkod }
-
-                if (isDuplicate) {
-                    _formState.value = currentState.copy(
-                        isLoading = false,
-                        errorMessage = "⚠️ Barkod $newBarkod zaten kayıtlı! Lütfen kontrol edin."
-                    )
-                    return@launch
-                }
-
-                // Resim varsa kopyala - yeni barkod numarası ile isimlendirilir ({barkod}.jpg)
-                var newImagePath = ""
-                if (currentState.resimDosyaYolu.isNotBlank()) {
-                    newImagePath = ImageUtils.copyImage(
-                        context,
-                        currentState.resimDosyaYolu,
-                        newBarkod.toString()
-                    ) ?: ""
-                }
-
-                // Yeni kayıt oluştur
-                val newItem = ItemEntity(
-                    id = 0,
-                    kategori = currentState.kategori,
-                    urunAdi = currentState.urunAdi,
-                    marka = currentState.marka,
-                    model = currentState.model,
-                    seriNo = "",
-                    barkod = newBarkod,
-                    adet = 1,
-                    lokasyonNo = targetLokasyon,
-                    sayimNotu = currentState.sayimNotu.ifBlank { null },
-                    aciklama = currentState.aciklama.ifBlank { null },
-                    zimmet = currentState.zimmet.ifBlank { null },
-                    resimDosyaYolu = newImagePath,
-                    kayitTarihi = System.currentTimeMillis()
-                )
-
-                val newId = itemRepository.insertItem(newItem)
-
-                // Yeni oluşturulan kaydı yükle
-                val newlyCreatedItem = itemRepository.getItemById(newId.toInt())
-                if (newlyCreatedItem != null) {
-                    _formState.value = ItemFormState(
-                        id = newlyCreatedItem.id,
-                        kategori = newlyCreatedItem.kategori,
-                        urunAdi = newlyCreatedItem.urunAdi,
-                        marka = newlyCreatedItem.marka,
-                        model = newlyCreatedItem.model,
-                        seriNo = "",
-                        barkod = newlyCreatedItem.barkod,
-                        adet = newlyCreatedItem.adet,
-                        lokasyonNo = newlyCreatedItem.lokasyonNo,
-                        sayimNotu = newlyCreatedItem.sayimNotu ?: "",
-                        aciklama = newlyCreatedItem.aciklama ?: "",
-                        zimmet = newlyCreatedItem.zimmet ?: "",
-                        resimDosyaYolu = newlyCreatedItem.resimDosyaYolu,
-                        kayitTarihi = newlyCreatedItem.kayitTarihi,
-                        isLoading = false,
-                        errorMessage = "✓ 1 kayıt çoğaltıldı"
-                    )
-                } else {
-                    _formState.value = currentState.copy(
-                        isLoading = false,
-                        errorMessage = "✓ 1 kayıt çoğaltıldı"
-                    )
-                }
-
-            } catch (e: Exception) {
-                _formState.value = currentState.copy(
-                    isLoading = false,
-                    errorMessage = "Çoğaltma hatası: ${e.message}"
-                )
-            }
-        }
-    }
-
-    /**
-     * TOPLU ÇOĞALTMA - N adet kayıt oluşturur, barkodları otomatik artırır
-     * Her kayıt kaynak kaydın kopyası olur (barkod hariç)
-     *
-     * @param count Kaç adet kayıt oluşturulacak
-     */
-    fun bulkDuplicateItem(count: Int) {
-        val currentState = _formState.value
-        if (currentState.isLoading || currentState.isDirty || currentState.id == 0) return
-        // Validasyon
-        if (currentState.urunAdi.isBlank() || currentState.barkod == 0L || currentState.lokasyonNo.isBlank()) {
-            _formState.value = currentState.copy(
-                errorMessage = "Toplu çoğaltma için zorunlu alanları doldurun (Ürün Adı, Barkod, Lokasyon No)",
-            )
-            return
-        }
-
-        if (count <= 0) {
-            _formState.value = currentState.copy(
-                errorMessage = "Adet 1 veya daha fazla olmalıdır"
-            )
-            return
-        }
-
-        if (count > 1000) {
-            _formState.value = currentState.copy(
-                errorMessage = "Maksimum 1000 adet çoğaltma yapılabilir"
-            )
-            return
-        }
-
-        viewModelScope.launch {
-            _formState.value = currentState.copy(isLoading = true, errorMessage = null)
-
-            try {
-                val batch = mutableListOf<ItemEntity>()
-
-                // Barkodlar kopyalanan üründen değil, mevcut en büyük barkoddan devam eder.
-                val currentBarkod = itemRepository.getMaxBarkod()
-
-                // Lokasyon kuralı: kopyalanan ürün en son (en büyük) barkodla aynı lokasyonda ise
-                // lokasyon aynı kalır; farklı lokasyonda ise en son barkodun lokasyonu alınır.
-                val maxBarkodLokasyon = itemRepository.getLokasyonByMaxBarkod()
-                val targetLokasyon = if (currentState.lokasyonNo == maxBarkodLokasyon) {
-                    currentState.lokasyonNo
-                } else {
-                    maxBarkodLokasyon.ifBlank { currentState.lokasyonNo }
-                }
-
-                // Belirtilen adette kayıt oluştur (kontrol yok, basitçe +1, +2, +3...)
-                for (i in 1..count) {
-                    // Yeni barkod oluştur
-                    val newBarkod = currentBarkod + i
-
-                    // Resim varsa kopyala - yeni barkod numarası ile isimlendirilir ({barkod}.jpg)
-                    var newImagePath = ""
-                    if (currentState.resimDosyaYolu.isNotBlank()) {
-                        newImagePath = ImageUtils.copyImage(
-                            context,
-                            currentState.resimDosyaYolu,
-                            newBarkod.toString()
-                        ) ?: ""
+                val (last, missingImage) = withContext(Dispatchers.IO) {
+                    val photos = mutableListOf<File>()
+                    val hasPhoto = source.resimDosyaYolu.isNotBlank()
+                    val missing = hasPhoto && !File(source.resimDosyaYolu).isFile
+                    try {
+                        val batch = source.copies(count).map { row ->
+                            coroutineContext.ensureActive()
+                            if (!hasPhoto || missing) row else {
+                                val path = ImageUtils.copyImage(context, source.resimDosyaYolu,
+                                    row.barkod.toString(), java.util.UUID.randomUUID().toString())
+                                    ?: error("FOTOĞRAF KOPYALANAMADI")
+                                photos.add(File(path))
+                                row.copy(resimDosyaYolu = path)
+                            }
+                        }
+                        val lastId = itemRepository.insertCopies(batch)
+                        batch.last().copy(id = lastId) to missing
+                    } catch (e: Exception) {
+                        photos.forEach { it.delete() }
+                        throw e
                     }
-
-                    // Yeni kayıt oluştur (kaynak kaydın kopyası)
-                    val newItem = ItemEntity(
-                        id = 0, // Yeni kayıt
-                        kategori = currentState.kategori,
-                        urunAdi = currentState.urunAdi,
-                        marka = currentState.marka,
-                        model = currentState.model,
-                        seriNo = "",
-                        barkod = newBarkod,
-                        adet = 1, // Her kayıt 1 adet
-                        lokasyonNo = targetLokasyon,
-                        sayimNotu = currentState.sayimNotu.ifBlank { null },
-                        aciklama = currentState.aciklama.ifBlank { null },
-                        zimmet = currentState.zimmet.ifBlank { null },
-                        resimDosyaYolu = newImagePath,
-                        kayitTarihi = System.currentTimeMillis()
-                    )
-
-                    batch.add(newItem)
                 }
-
-                itemRepository.insertItems(batch)
-                if (batch.isNotEmpty()) {
-                    val lastItem = itemRepository.getItemByBarkod(batch.last().barkod)
-                    if (lastItem != null) {
-                        _formState.value = ItemFormState(
-                            id = lastItem.id,
-                            kategori = lastItem.kategori,
-                            urunAdi = lastItem.urunAdi,
-                            marka = lastItem.marka,
-                            model = lastItem.model,
-                            seriNo = lastItem.seriNo,
-                            barkod = lastItem.barkod,
-                            adet = lastItem.adet,
-                            lokasyonNo = lastItem.lokasyonNo,
-                            sayimNotu = lastItem.sayimNotu ?: "",
-                            aciklama = lastItem.aciklama ?: "",
-                            zimmet = lastItem.zimmet ?: "",
-                            resimDosyaYolu = lastItem.resimDosyaYolu,
-                            kayitTarihi = lastItem.kayitTarihi,
-                            isLoading = false,
-                            errorMessage = "✓ $count adet kayıt başarıyla oluşturuldu!",
-                        )
-                    } else {
-                        _formState.value = currentState.copy(
-                            isLoading = false,
-                            errorMessage = "✓ $count adet kayıt başarıyla oluşturuldu!",
-                        )
-                    }
-                } else {
-                    _formState.value = currentState.copy(
-                        isLoading = false,
-                        errorMessage = "Çoğaltma işlemi tamamlandı",
-                    )
-                }
-
-            } catch (e: Exception) {
-                _formState.value = currentState.copy(
-                    isLoading = false,
-                    errorMessage = "Toplu çoğaltma hatası: ${e.message}",
+                val message = if (count == 1) "KAYIT KOPYALANDI • BARKOD ${last.barkod}"
+                    else "$count KAYIT KOPYALANDI • ${codes.first} – ${codes.last}"
+                _formState.value = ItemFormState.fromItem(last).checked(index).copy(
+                    isSaved = true,
+                    errorMessage = message + if (missingImage) " • KAYNAK FOTOĞRAF BULUNAMADI" else ""
                 )
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _formState.value = source.checked(index).copy(errorMessage = "KOPYA OLUŞTURULMADI. ${e.message}")
             }
-        }
-    }
-
-    /**
-     * Barkod veya seri no'yu +1 artırır
-     * Sonunda sayı varsa artırır, yoksa -1, -2 ekler
-     */
-    private fun incrementCode(code: String): String {
-        if (code.isBlank()) return code
-
-        // Sondaki sayıları bul
-        val regex = Regex("(.*?)(\\d+)$")
-        val matchResult = regex.find(code)
-
-        return if (matchResult != null) {
-            // Sonunda sayı var, artır
-            val prefix = matchResult.groupValues[1]
-            val number = matchResult.groupValues[2].toLongOrNull() ?: 0
-            val incrementedNumber = number + 1
-            // Sıfır padding'i koru
-            val paddedNumber = incrementedNumber.toString().padStart(matchResult.groupValues[2].length, '0')
-            "$prefix$paddedNumber"
-        } else {
-            // Sonunda sayı yok, -1 ekle
-            "$code-1"
         }
     }
 

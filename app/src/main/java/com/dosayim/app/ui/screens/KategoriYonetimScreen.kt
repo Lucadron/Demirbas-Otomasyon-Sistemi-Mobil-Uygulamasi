@@ -41,12 +41,12 @@ fun KategoriYonetimScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { RecordText("Kategoriler") },
+                title = { RecordText("KATEGORİLER", style = MaterialTheme.typography.titleMedium) },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
                         Icon(
-                            imageVector = Icons.Rounded.Home,
-                            contentDescription = "Ana Sayfa"
+                            imageVector = Icons.Rounded.ArrowBack,
+                            contentDescription = "AYARLARA DÖN"
                         )
                     }
                 },
@@ -73,24 +73,15 @@ fun KategoriYonetimScreen(
                             contentDescription = "Excel'e Dışa Aktar"
                         )
                     }
-                    IconButton(onClick = { showAddDialog = true }) {
-                        Icon(
-                            imageVector = Icons.Rounded.Add,
-                            contentDescription = "Yeni Kategori"
-                        )
-                    }
                 }
             )
         },
         floatingActionButton = {
-            FloatingActionButton(
-                onClick = { showAddDialog = true }
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.Add,
-                    contentDescription = "Yeni Kategori"
-                )
-            }
+            ExtendedFloatingActionButton(
+                onClick = { showAddDialog = true },
+                icon = { Icon(Icons.Rounded.Add, null) },
+                text = { RecordText("KATEGORİ EKLE") }
+            )
         }
     ) { paddingValues ->
         if (kategoriler.isEmpty()) {
@@ -116,7 +107,7 @@ fun KategoriYonetimScreen(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     RecordText(
-                        text = "Yeni kategori eklemek için + butonuna tıklayın",
+                        text = "İLK KATEGORİNİZİ EKLEYİN",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -127,7 +118,7 @@ fun KategoriYonetimScreen(
                 modifier = modifier
                     .fillMaxSize()
                     .padding(paddingValues),
-                contentPadding = PaddingValues(16.dp),
+                contentPadding = PaddingValues(16.dp, 12.dp, 16.dp, 96.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 items(kategoriler, key = { it.kategoriNo }) { kategori ->
@@ -171,7 +162,7 @@ fun KategoriYonetimScreen(
             onDismissRequest = { showDeleteDialog = null },
             icon = {
                 Icon(
-                    imageVector = Icons.Rounded.Delete,
+                    imageVector = Icons.Rounded.DeleteOutline,
                     contentDescription = null
                 )
             },
@@ -241,7 +232,9 @@ private fun KategoriItem(
     onDelete: (KategoriEntity) -> Unit
 ) {
     Card(
-        modifier = Modifier.fillMaxWidth()
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
     ) {
         Row(
             modifier = Modifier
@@ -252,7 +245,7 @@ private fun KategoriItem(
             Icon(
                 imageVector = Icons.Rounded.Category,
                 contentDescription = null,
-                modifier = Modifier.size(40.dp),
+                modifier = Modifier.size(26.dp),
                 tint = MaterialTheme.colorScheme.primary
             )
 
@@ -273,7 +266,7 @@ private fun KategoriItem(
 
             IconButton(onClick = { onDelete(kategori) }) {
                 Icon(
-                    imageVector = Icons.Rounded.Delete,
+                    imageVector = Icons.Rounded.DeleteOutline,
                     contentDescription = "Sil",
                     tint = MaterialTheme.colorScheme.error
                 )
@@ -316,7 +309,7 @@ private fun KategoriDialog(
                 onClick = { onSave(kategoriAdi) },
                 enabled = kategoriAdi.isNotBlank()
             ) {
-                RecordText("Kaydet")
+                RecordText(if (kategori == null) "EKLE" else "GÜNCELLE")
             }
         },
         dismissButton = {

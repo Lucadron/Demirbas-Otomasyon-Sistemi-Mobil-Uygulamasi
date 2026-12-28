@@ -89,8 +89,18 @@ interface ItemDao {
     @Query("SELECT lokasyonNo FROM items ORDER BY kayitTarihi DESC LIMIT 1")
     suspend fun getLastLokasyonNo(): String?
 
-    @Query("SELECT lokasyonNo FROM items WHERE barkod = (SELECT MAX(barkod) FROM items) LIMIT 1")
-    suspend fun getLokasyonByMaxBarkod(): String?
+    // Check again inside the same transaction as the inserts, even if the UI index was clear.
+    @Transaction
+    suspend fun insertCopies(rows: List<ItemEntity>): Long {
+        require(rows.isNotEmpty())
+        var lastId = 0L
+        for (row in rows) {
+            require(row.id == 0 && row.seriNo.isEmpty() && row.barkod > 0)
+            require(!barcodeUsed(row.barkod, 0)) { "${row.barkod} BARKODU ZATEN KAYITLI" }
+            lastId = insertItem(row)
+        }
+        return lastId
+    }
 
     @Query("SELECT DISTINCT kategori FROM items ORDER BY kategori ASC")
     fun getAllKategoriler(): Flow<List<String>>

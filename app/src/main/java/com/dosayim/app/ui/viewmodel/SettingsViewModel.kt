@@ -1,17 +1,14 @@
- package com.dosayim.app.ui.viewmodel
+package com.dosayim.app.ui.viewmodel
 
 import android.content.Context
-import android.content.Intent
 import android.net.Uri
 import android.widget.Toast
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
-import androidx.core.content.FileProvider
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.dosayim.app.data.repository.ItemRepository
 import com.dosayim.app.utils.ExcelImporter
+import com.dosayim.app.utils.CustomerWorkbook
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -23,7 +20,6 @@ data class SettingsState(
     val isImporting: Boolean = false,
     val importSuccess: Boolean = false,
     val importMessage: String? = null,
-    val templateUri: Uri? = null,
     val totalRecords: Int = 0,
     val isDeletingAll: Boolean = false
 )
@@ -72,14 +68,6 @@ class SettingsViewModel(
                 _state.value = _state.value.copy(isDeletingAll = false)
             }
         }
-    }
-
-    /**
-     * Excel dosyası seçmek için file picker açar
-     */
-    fun openFilePicker() {
-        // Bu fonksiyon Activity'den çağrılacak
-        // UI tarafında ActivityResultLauncher kullanılmalı
     }
 
     /**
@@ -143,45 +131,20 @@ class SettingsViewModel(
         }
     }
 
-    /**
-     * Excel şablonu oluşturur ve paylaşır
-     */
-    fun downloadTemplate() {
+    fun saveTemplate(uri: Uri) {
         viewModelScope.launch {
-            try {
-                val uri = withContext(Dispatchers.IO) {
-                    ExcelImporter.createTemplate(context)
+            val message = try {
+                withContext(Dispatchers.IO) {
+                    val output = requireNotNull(context.contentResolver.openOutputStream(uri))
+                    output.use { CustomerWorkbook.writeInventory(it, emptyList()) }
                 }
-
-                if (uri != null) {
-                    _state.value = _state.value.copy(templateUri = uri)
-
-                    // Dosyayı paylaş
-                    val shareIntent = Intent(Intent.ACTION_SEND).apply {
-                        type = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-                        putExtra(Intent.EXTRA_STREAM, uri)
-                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                    }
-
-                    context.startActivity(Intent.createChooser(shareIntent, "Excel Şablonunu Kaydet").apply {
-                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                    })
-
-                    withContext(Dispatchers.Main) {
-                        Toast.makeText(context, "✅ Şablon oluşturuldu!", Toast.LENGTH_SHORT).show()
-                    }
-                } else {
-                    withContext(Dispatchers.Main) {
-                        Toast.makeText(context, "❌ Şablon oluşturulamadı", Toast.LENGTH_SHORT).show()
-                    }
-                }
-            } catch (e: Exception) {
-                e.printStackTrace()
-                withContext(Dispatchers.Main) {
-                    Toast.makeText(context, "Hata: ${e.message}", Toast.LENGTH_SHORT).show()
-                }
+                "EXCEL ŞABLONU KAYDEDİLDİ"
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                "ŞABLON KAYDEDİLEMEDİ. FARKLI BİR KLASÖR SEÇİN."
             }
+            Toast.makeText(context, message, Toast.LENGTH_LONG).show()
         }
     }
 

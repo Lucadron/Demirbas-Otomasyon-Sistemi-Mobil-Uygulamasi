@@ -1,7 +1,7 @@
 package com.dosayim.app
 
 import com.dosayim.app.data.entity.*
-import com.dosayim.app.ui.viewmodel.ItemFormState
+import com.dosayim.app.ui.viewmodel.*
 import com.dosayim.app.utils.CustomerWorkbook
 import com.dosayim.app.utils.customerCsv
 import org.apache.poi.xssf.usermodel.XSSFWorkbook
@@ -48,6 +48,78 @@ class RecordsTest {
         assertEquals(item.id, duplicate.existingItem?.id)
         assertFalse(duplicate.canSave)
         assertEquals("VIN", ItemFormState.fromCustomer(row.copy(barkod = "")).seriNo)
+    }
+
+    @Test fun openExistingRecordUsesItsIdAndAllowsUpdatingIt() {
+        val index = PlateIndex(listOf(item), listOf(customer))
+        val opened = ItemFormState.fromItem(item).checked(index)
+        assertEquals(item.id, opened.id)
+        assertEquals(item.resimDosyaYolu, opened.resimDosyaYolu)
+        assertFalse(opened.decisionRequired)
+        assertFalse(opened.canSave)
+        assertTrue(opened.canCopy)
+        val edited = opened.copy(isDirty = true, lokasyonNo = "B-02")
+        assertTrue(edited.canSave)
+        assertFalse(edited.canCopy)
+        assertFalse(ItemFormState.fromCustomer(customer).checked(index).canCopy)
+    }
+
+    @Test fun copyUsesOpenRecordEvenWithLargerBarcodeInAnotherLocation() {
+        val source = item.copy(barkod = 125, lokasyonNo = "A-01", adet = 3)
+        val largest = item.copy(id = 33, barkod = 9999, lokasyonNo = "B-02", seriNo = "other")
+        val form = ItemFormState.fromItem(source).checked(PlateIndex(listOf(source, largest), emptyList()))
+        val copy = form.copies(1).single()
+        assertEquals(0, copy.id)
+        assertEquals(126L, copy.barkod)
+        assertEquals("A-01", copy.lokasyonNo)
+        assertEquals(source.model, copy.model)
+        assertEquals("", copy.seriNo)
+        assertEquals(1, copy.adet)
+        assertEquals(listOf(126L, 127L, 128L), form.copies(3).map { it.barkod })
+        assertTrue(form.copies(3).all { it.lokasyonNo == "A-01" })
+        assertEquals(126L..128L, form.copyRange(3))
+    }
+
+    @Test fun copyDetectsConflictInTheSelectedRangeWithoutSkippingNumbers() {
+        val index = PlateIndex(listOf(item, item.copy(id = 8, barkod = 569)), emptyList())
+        val form = ItemFormState.fromItem(item).checked(index)
+        assertNull(index.firstUsedBarcode(form.copyRange(1)!!))
+        assertEquals(569L, index.firstUsedBarcode(form.copyRange(3)!!))
+        val next = ItemFormState.fromItem(item.copy(barkod = 568)).checked(index)
+        assertEquals(569L, index.firstUsedBarcode(next.copyRange(1)!!))
+    }
+
+    @Test fun blankInventoryTemplateHasTheCorrectHeadersAndNoExampleData() {
+        val output = ByteArrayOutputStream()
+        CustomerWorkbook.writeInventory(output, emptyList())
+        val rows = CustomerWorkbook.readRows(output.toByteArray().inputStream())
+        assertEquals(1, rows.size)
+        val data = mapOf(2 to "ARAÇ", 5 to "34 AA 444", 6 to "125", 8 to "A-01")
+        val imported = com.dosayim.app.utils.ExcelImporter.parseInventory(rows + listOf(data))
+        assertEquals("34 AA 444", imported.items.single().seriNo)
+        assertEquals(125L, imported.items.single().barkod)
+        assertEquals("A-01", imported.items.single().lokasyonNo)
+    }
+
+    @Test fun invalidCopyRangesCannotWrapOrUseDrafts() {
+        val form = ItemFormState.fromItem(item).checked(PlateIndex(listOf(item), emptyList()))
+        assertNull(form.copyRange(0))
+        assertNull(form.copyRange(1001))
+        assertNull(form.copy(barkod = Long.MAX_VALUE).copyRange(1))
+        assertNull(form.copy(barkod = Long.MAX_VALUE - 1).copyRange(2))
+        assertNull(form.copy(isLoading = true).copyRange(1))
+        assertNull(form.copy(id = 0).copyRange(1))
+    }
+
+    @Test fun returningFromFormKeepsSearchAndOrder() {
+        val state = BulkManagementState(isFiltered = true, searchCriteria = SearchCriteria(genelArama = "depo"),
+            sortField = SortField.BARKOD, sortOrder = SortOrder.DESCENDING)
+        val newItem = item.copy(id = 8, barkod = 568, seriNo = "")
+        val other = item.copy(id = 9, barkod = 999, lokasyonNo = "MERKEZ")
+        assertEquals(listOf(newItem, item), state.resultsFor(listOf(item, other, newItem)))
+        val duplicates = state.copy(duplicatesOnly = true)
+        assertTrue(duplicates.resultsFor(listOf(newItem, item, other)).isEmpty())
+        assertEquals(2, duplicates.resultsFor(listOf(item, item.copy(id = 10), other)).size)
     }
 
     @Test fun pendingLookupCannotSave() {

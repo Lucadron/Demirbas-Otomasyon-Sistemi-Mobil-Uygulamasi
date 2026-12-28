@@ -60,12 +60,8 @@ class ItemRepository(private val itemDao: ItemDao) {
         return itemDao.getLastLokasyonNo() ?: ""
     }
 
-    /**
-     * En büyük barkoda sahip kaydın lokasyon numarasını döndürür (yoksa boş).
-     */
-    suspend fun getLokasyonByMaxBarkod(): String {
-        return itemDao.getLokasyonByMaxBarkod() ?: ""
-    }
+    suspend fun insertCopies(rows: List<ItemEntity>): Int =
+        itemDao.insertCopies(rows.map { it.capitalized() }).toInt()
 
     fun getItemsByKategori(kategori: String): Flow<List<ItemEntity>> {
         return itemDao.getItemsByKategori(kategori)

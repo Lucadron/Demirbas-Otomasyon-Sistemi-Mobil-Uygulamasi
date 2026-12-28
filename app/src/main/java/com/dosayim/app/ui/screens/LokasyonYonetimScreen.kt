@@ -43,12 +43,12 @@ fun LokasyonYonetimScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { RecordText("Lokasyonlar") },
+                title = { RecordText("LOKASYONLAR", style = MaterialTheme.typography.titleMedium) },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
                         Icon(
-                            imageVector = Icons.Rounded.Home,
-                            contentDescription = "Ana Sayfa"
+                            imageVector = Icons.Rounded.ArrowBack,
+                            contentDescription = "AYARLARA DÖN"
                         )
                     }
                 },
@@ -75,24 +75,15 @@ fun LokasyonYonetimScreen(
                             contentDescription = "Excel'e Dışa Aktar"
                         )
                     }
-                    IconButton(onClick = { showAddDialog = true }) {
-                        Icon(
-                            imageVector = Icons.Rounded.Add,
-                            contentDescription = "Yeni Lokasyon"
-                        )
-                    }
                 }
             )
         },
         floatingActionButton = {
-            FloatingActionButton(
-                onClick = { showAddDialog = true }
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.Add,
-                    contentDescription = "Yeni Lokasyon"
-                )
-            }
+            ExtendedFloatingActionButton(
+                onClick = { showAddDialog = true },
+                icon = { Icon(Icons.Rounded.Add, null) },
+                text = { RecordText("LOKASYON EKLE") }
+            )
         }
     ) { paddingValues ->
         if (lokasyonlar.isEmpty()) {
@@ -118,7 +109,7 @@ fun LokasyonYonetimScreen(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     RecordText(
-                        text = "Yeni lokasyon eklemek için + butonuna tıklayın",
+                        text = "İLK LOKASYONUNUZU EKLEYİN",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -129,7 +120,7 @@ fun LokasyonYonetimScreen(
                 modifier = modifier
                     .fillMaxSize()
                     .padding(paddingValues),
-                contentPadding = PaddingValues(16.dp),
+                contentPadding = PaddingValues(16.dp, 12.dp, 16.dp, 96.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 items(lokasyonlar, key = { it.lokasyonNo }) { lokasyon ->
@@ -171,7 +162,7 @@ fun LokasyonYonetimScreen(
             onDismissRequest = { showDeleteDialog = null },
             icon = {
                 Icon(
-                    imageVector = Icons.Rounded.Delete,
+                    imageVector = Icons.Rounded.DeleteOutline,
                     contentDescription = null
                 )
             },
@@ -241,7 +232,9 @@ private fun LokasyonItem(
     onDelete: (LokasyonEntity) -> Unit
 ) {
     Card(
-        modifier = Modifier.fillMaxWidth()
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
     ) {
         Row(
             modifier = Modifier
@@ -252,7 +245,7 @@ private fun LokasyonItem(
             Icon(
                 imageVector = Icons.Rounded.LocationOn,
                 contentDescription = null,
-                modifier = Modifier.size(40.dp),
+                modifier = Modifier.size(26.dp),
                 tint = MaterialTheme.colorScheme.primary
             )
 
@@ -264,12 +257,12 @@ private fun LokasyonItem(
                     style = MaterialTheme.typography.titleMedium
                 )
                 RecordText(
-                    text = "No: ${lokasyon.lokasyonNo}",
+                    text = "LOKASYON KODU  ${lokasyon.lokasyonNo}",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 RecordText(
-                    text = "${lokasyon.organizasyon} - ${lokasyon.firma} - ${lokasyon.kat}",
+                    text = listOf(lokasyon.organizasyon, lokasyon.firma, lokasyon.kat).filter { it.isNotBlank() }.joinToString(" • "),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -284,7 +277,7 @@ private fun LokasyonItem(
 
             IconButton(onClick = { onDelete(lokasyon) }) {
                 Icon(
-                    imageVector = Icons.Rounded.Delete,
+                    imageVector = Icons.Rounded.DeleteOutline,
                     contentDescription = "Sil",
                     tint = MaterialTheme.colorScheme.error
                 )
@@ -388,7 +381,7 @@ private fun LokasyonDialog(
                         kat.isNotBlank() &&
                         lokasyonAdi.isNotBlank()
             ) {
-                RecordText("Kaydet")
+                RecordText(if (lokasyon == null) "EKLE" else "GÜNCELLE")
             }
         },
         dismissButton = {

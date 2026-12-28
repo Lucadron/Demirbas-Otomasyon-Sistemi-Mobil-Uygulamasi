@@ -4,6 +4,9 @@ import com.dosayim.app.ui.components.RecordText
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -32,20 +35,24 @@ fun SettingsScreen(
     onNavigateToKategoriler: () -> Unit,
     onNavigateToLokasyonlar: () -> Unit,
     onExportData: () -> Unit,
-    onImportData: () -> Unit,
-    onDownloadTemplate: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
     val database = AppDatabase.getDatabase(context)
     val itemRepository = ItemRepository(database.itemDao())
     val viewModel: SettingsViewModel = viewModel(
-        factory = SettingsViewModelFactory(itemRepository, context)
+        factory = SettingsViewModelFactory(itemRepository, context.applicationContext)
     )
 
     val state by viewModel.state.collectAsState()
 
-    // Tüm kayıtları silme onay dialog durumu
+    var showRecognition by remember { mutableStateOf(false) }
+    val templateLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+    ) { uri -> uri?.let { viewModel.saveTemplate(it) } }
+
+    if (showRecognition) RecognitionDialog { showRecognition = false }
+
     var showDeleteAllDialog by remember { mutableStateOf(false) }
     var deleteAllConfirmed by remember { mutableStateOf(false) }
 
@@ -63,12 +70,12 @@ fun SettingsScreen(
                     tint = MaterialTheme.colorScheme.error
                 )
             },
-            title = { RecordText("Tüm Kayıtları Sil") },
+            title = { RecordText("DEMİRBAŞLARI SİL") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     RecordText(
-                        "DİKKAT! Veritabanındaki ${state.totalRecords} kaydın tamamı kalıcı " +
-                            "olarak silinecek. Bu işlem geri alınamaz!"
+                        "${state.totalRecords} DEMİRBAŞ KAYDI KALICI OLARAK SİLİNECEK. " +
+                            "MÜŞTERİLER, KATEGORİLER VE LOKASYONLAR KORUNUR. BU İŞLEM GERİ ALINAMAZ."
                     )
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
@@ -80,7 +87,7 @@ fun SettingsScreen(
                         )
                         Spacer(modifier = Modifier.width(4.dp))
                         RecordText(
-                            text = "Evet, tüm kayıtları silmek istiyorum",
+                            text = "SİLME İŞLEMİNİ ONAYLIYORUM",
                             style = MaterialTheme.typography.bodyMedium
                         )
                     }
@@ -98,7 +105,7 @@ fun SettingsScreen(
                         containerColor = MaterialTheme.colorScheme.error
                     )
                 ) {
-                    RecordText("Tümünü Sil")
+                    RecordText("KAYITLARI SİL")
                 }
             },
             dismissButton = {
@@ -172,399 +179,143 @@ fun SettingsScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { RecordText(stringResource(R.string.settings)) },
+                title = { RecordText(stringResource(R.string.settings), style = MaterialTheme.typography.titleLarge) },
                 navigationIcon = {
-                    IconButton(onClick = onNavigateBack) {
-                        Icon(
-                            imageVector = Icons.Rounded.Home,
-                            contentDescription = "Ana Sayfa"
-                        )
-                    }
+                    IconButton(onClick = onNavigateBack) { Icon(Icons.Rounded.ArrowBack, "GERİ") }
                 }
             )
         }
-    ) { paddingValues ->
+    ) { padding ->
         Column(
-            modifier = modifier
-                .fillMaxSize()
-                .padding(paddingValues)
-                .verticalScroll(rememberScrollState())
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+            modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(20.dp)
         ) {
-            // ---- Yapay Zeka (Gemini) Ayarları ----
-            GeminiSettingsCard(context = context)
-
-            RecordText(
-                text = "Veri Yönetimi",
-                style = MaterialTheme.typography.headlineSmall,
-                modifier = Modifier.padding(bottom = 8.dp)
-            )
-
-            // Kategorileri Yönet Kartı
-            Card(
-                onClick = onNavigateToKategoriler,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(20.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Category,
-                        contentDescription = null,
-                        modifier = Modifier.size(48.dp),
-                        tint = MaterialTheme.colorScheme.primary
-                    )
-                    Spacer(modifier = Modifier.width(16.dp))
-                    Column(modifier = Modifier.weight(1f)) {
-                        RecordText(
-                            text = "Kategorileri Yönet",
-                            style = MaterialTheme.typography.titleLarge
-                        )
-                        RecordText(
-                            text = "Ürün kategorilerini ekle, düzenle, sil",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                    Icon(
-                        imageVector = Icons.Rounded.ChevronRight,
-                        contentDescription = null
-                    )
-                }
+            SettingsSection("DEMİRBAŞ TANIMLARI") {
+                SettingsAction("KATEGORİLER", "ÜRÜN GRUPLARINI DÜZENLE", Icons.Rounded.Category,
+                    onClick = onNavigateToKategoriler)
+                SettingsDivider()
+                SettingsAction("LOKASYONLAR", "KONUM ADLARINI VE KODLARINI DÜZENLE", Icons.Rounded.LocationOn,
+                    onClick = onNavigateToLokasyonlar)
             }
-
-            // Lokasyonları Yönet Kartı
-            Card(
-                onClick = onNavigateToLokasyonlar,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(20.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.LocationOn,
-                        contentDescription = null,
-                        modifier = Modifier.size(48.dp),
-                        tint = MaterialTheme.colorScheme.primary
-                    )
-                    Spacer(modifier = Modifier.width(16.dp))
-                    Column(modifier = Modifier.weight(1f)) {
-                        RecordText(
-                            text = "Lokasyonları Yönet",
-                            style = MaterialTheme.typography.titleLarge
-                        )
-                        RecordText(
-                            text = "Depo lokasyonlarını ekle, düzenle, sil",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                    Icon(
-                        imageVector = Icons.Rounded.ChevronRight,
-                        contentDescription = null
-                    )
-                }
-            }
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            RecordText(
-                text = "Veri Aktarımı",
-                style = MaterialTheme.typography.headlineSmall,
-                modifier = Modifier.padding(vertical = 8.dp)
-            )
-
-            // Verileri Dışa Aktar Kartı
-            Card(
-                onClick = onExportData,
-                modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.secondaryContainer
-                )
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(20.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Share,
-                        contentDescription = null,
-                        modifier = Modifier.size(48.dp),
-                        tint = MaterialTheme.colorScheme.secondary
-                    )
-                    Spacer(modifier = Modifier.width(16.dp))
-                    Column(modifier = Modifier.weight(1f)) {
-                        RecordText(
-                            text = "Verileri Dışa Aktar ve Paylaş",
-                            style = MaterialTheme.typography.titleLarge
-                        )
-                        RecordText(
-                            text = "Excel dosyası oluştur ve WhatsApp ile paylaş",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSecondaryContainer
-                        )
-                    }
-                    Icon(
-                        imageVector = Icons.Rounded.ChevronRight,
-                        contentDescription = null
-                    )
-                }
-            }
-
-            // Excel'den İçe Aktar Kartı
-            Card(
-                onClick = {
+            SettingsSection("DEMİRBAŞ AKTARIMI") {
+                SettingsAction("EXCEL’DEN İÇE AKTAR", "XLSX DOSYASINDAN KAYIT EKLE", Icons.Rounded.FileDownload) {
                     filePickerLauncher.launch("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
-                },
-                modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.tertiaryContainer
-                )
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(20.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Upload,
-                        contentDescription = null,
-                        modifier = Modifier.size(48.dp),
-                        tint = MaterialTheme.colorScheme.tertiary
-                    )
-                    Spacer(modifier = Modifier.width(16.dp))
-                    Column(modifier = Modifier.weight(1f)) {
-                        RecordText(
-                            text = "Excel'den İçe Aktar",
-                            style = MaterialTheme.typography.titleLarge
-                        )
-                        RecordText(
-                            text = "Cep telefonundan Excel dosyası seçip demirbaşları içe aktarın",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onTertiaryContainer
-                        )
-                    }
-                    Icon(
-                        imageVector = Icons.Rounded.ChevronRight,
-                        contentDescription = null
-                    )
+                }
+                SettingsDivider()
+                SettingsAction("DIŞA AKTAR VE PAYLAŞ", "KAYITLARI VEYA FOTOĞRAFLARI PAYLAŞ", Icons.Rounded.FileUpload,
+                    onClick = onExportData)
+                SettingsDivider()
+                SettingsAction("EXCEL ŞABLONUNU KAYDET", "BOŞ İÇE AKTARMA DOSYASI", Icons.Rounded.TableChart) {
+                    templateLauncher.launch("Demirbas_Sablonu.xlsx")
                 }
             }
-
-            // Şablon İndir Kartı
-            Card(
-                onClick = onDownloadTemplate,
-                modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.primaryContainer
-                )
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(20.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Download,
-                        contentDescription = null,
-                        modifier = Modifier.size(48.dp),
-                        tint = MaterialTheme.colorScheme.primary
-                    )
-                    Spacer(modifier = Modifier.width(16.dp))
-                    Column(modifier = Modifier.weight(1f)) {
-                        RecordText(
-                            text = "Excel Şablonu İndir",
-                            style = MaterialTheme.typography.titleLarge
-                        )
-                        RecordText(
-                            text = "Örnek Excel şablonunu indirin ve doldurun",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer
-                        )
-                    }
-                    Icon(
-                        imageVector = Icons.Rounded.ChevronRight,
-                        contentDescription = null
-                    )
+            SettingsSection("FOTOĞRAF") {
+                SettingsAction("CİHAZ TANIMA", "GEMINI API ANAHTARI VE MODELİ", Icons.Rounded.AutoAwesome) {
+                    showRecognition = true
                 }
             }
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            RecordText(
-                text = "Tehlikeli Bölge",
-                style = MaterialTheme.typography.headlineSmall,
-                color = MaterialTheme.colorScheme.error,
-                modifier = Modifier.padding(vertical = 8.dp)
-            )
-
-            // Tüm Kayıtları Sil Kartı
-            Card(
-                onClick = { showDeleteAllDialog = true },
-                modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.errorContainer
-                )
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(20.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.DeleteForever,
-                        contentDescription = null,
-                        modifier = Modifier.size(48.dp),
-                        tint = MaterialTheme.colorScheme.error
-                    )
-                    Spacer(modifier = Modifier.width(16.dp))
-                    Column(modifier = Modifier.weight(1f)) {
-                        RecordText(
-                            text = "Tüm Kayıtları Sil",
-                            style = MaterialTheme.typography.titleLarge,
-                            color = MaterialTheme.colorScheme.onErrorContainer
-                        )
-                        RecordText(
-                            text = "Veritabanındaki tüm demirbaş kayıtlarını (${state.totalRecords}) kalıcı olarak siler",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onErrorContainer
-                        )
-                    }
-                    Icon(
-                        imageVector = Icons.Rounded.ChevronRight,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onErrorContainer
-                    )
+            SettingsSection("KAYIT SİLME") {
+                SettingsAction("TÜM DEMİRBAŞLARI SİL",
+                    if (state.totalRecords == 0) "SİLİNECEK KAYIT YOK"
+                    else "${state.totalRecords} KAYIT • GERİ ALINAMAZ",
+                    Icons.Rounded.DeleteForever, destructive = true,
+                    enabled = state.totalRecords > 0 && !state.isDeletingAll) {
+                    deleteAllConfirmed = false
+                    showDeleteAllDialog = true
                 }
             }
         }
     }
 }
 
-/**
- * Yapay Zeka (Gemini) ayarları: API anahtarı ve model.
- * Anahtar EncryptedSharedPreferences'ta şifreli saklanır; kaynak koda yazılmaz.
- */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun GeminiSettingsCard(context: android.content.Context) {
-    val secureStore = remember { SecureSettingsStore(context) }
-    var apiKeyInput by remember { mutableStateOf(secureStore.geminiApiKey) }
-    var modelInput by remember { mutableStateOf(secureStore.geminiModel) }
-    var showKey by remember { mutableStateOf(false) }
-
-    Card(modifier = Modifier.fillMaxWidth()) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(
-                    imageVector = Icons.Rounded.AutoAwesome,
-                    contentDescription = null,
-                    modifier = Modifier.size(32.dp),
-                    tint = MaterialTheme.colorScheme.secondary
-                )
-                Spacer(modifier = Modifier.width(12.dp))
-                Column {
-                    RecordText(
-                        text = "Yapay Zeka (Gemini)",
-                        style = MaterialTheme.typography.titleLarge
-                    )
-                    RecordText(
-                        text = "Fotoğraftan cihaz tanımlama için API anahtarı",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
-
-            OutlinedTextField(
-                value = apiKeyInput,
-                onValueChange = { apiKeyInput = it },
-                label = { RecordText("Gemini API Anahtarı") },
-                placeholder = { RecordText("AIza...") },
-                singleLine = true,
-                visualTransformation = if (showKey) VisualTransformation.None
-                else PasswordVisualTransformation(),
-                trailingIcon = {
-                    IconButton(onClick = { showKey = !showKey }) {
-                        Icon(
-                            imageVector = if (showKey) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,
-                            contentDescription = if (showKey) "Gizle" else "Göster"
-                        )
-                    }
-                },
-                modifier = Modifier.fillMaxWidth()
-            )
-
-            OutlinedTextField(
-                value = modelInput,
-                onValueChange = { modelInput = it },
-                label = { RecordText("Model") },
-                placeholder = { RecordText(SecureSettingsStore.DEFAULT_MODEL) },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth()
-            )
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Button(
-                    onClick = {
-                        secureStore.geminiApiKey = apiKeyInput
-                        secureStore.geminiModel = modelInput
-                        modelInput = secureStore.geminiModel
-                        android.widget.Toast.makeText(
-                            context,
-                            "✅ Gemini ayarları kaydedildi",
-                            android.widget.Toast.LENGTH_SHORT
-                        ).show()
-                    },
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Icon(Icons.Rounded.Save, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(6.dp))
-                    RecordText("Kaydet")
-                }
-                if (apiKeyInput.isNotBlank()) {
-                    OutlinedButton(
-                        onClick = {
-                            apiKeyInput = ""
-                            secureStore.geminiApiKey = ""
-                            android.widget.Toast.makeText(
-                                context,
-                                "Anahtar temizlendi",
-                                android.widget.Toast.LENGTH_SHORT
-                            ).show()
-                        }
-                    ) {
-                        RecordText("Temizle")
-                    }
-                }
-            }
-
-            RecordText(
-                text = "Anahtarınız cihazda şifreli saklanır. Google AI Studio'dan ücretsiz " +
-                    "bir anahtar oluşturabilirsiniz.",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+private fun SettingsSection(title: String, content: @Composable ColumnScope.() -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        RecordText(title, Modifier.padding(start = 4.dp), style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant, fontWeight = FontWeight.Bold)
+        Surface(shape = MaterialTheme.shapes.large, border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
+            Column(content = content)
         }
     }
+}
+
+@Composable
+private fun SettingsDivider() {
+    Divider(Modifier.padding(start = 68.dp), color = MaterialTheme.colorScheme.outlineVariant)
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun SettingsAction(
+    title: String, description: String, icon: ImageVector, destructive: Boolean = false,
+    enabled: Boolean = true, onClick: () -> Unit
+) {
+    val colors = MaterialTheme.colorScheme
+    val accent = if (destructive) colors.error else colors.primary
+    Surface(onClick = onClick, enabled = enabled, modifier = Modifier.fillMaxWidth()) {
+        Row(Modifier.padding(horizontal = 14.dp, vertical = 13.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Surface(shape = MaterialTheme.shapes.small, color = accent.copy(alpha = 0.10f)) {
+                Icon(icon, null, Modifier.padding(10.dp).size(22.dp), tint = accent)
+            }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                RecordText(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold,
+                    color = if (destructive) colors.error else colors.onSurface)
+                RecordText(description, style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
+            }
+            if (enabled) Icon(Icons.Rounded.ChevronRight, null, tint = colors.onSurfaceVariant)
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun RecognitionDialog(onDismiss: () -> Unit) {
+    val context = LocalContext.current
+    val store = remember { SecureSettingsStore(context.applicationContext) }
+    var apiKey by remember { mutableStateOf(store.geminiApiKey) }
+    var model by remember { mutableStateOf(store.geminiModel) }
+    var visible by remember { mutableStateOf(false) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        icon = { Icon(Icons.Rounded.AutoAwesome, null) },
+        title = { RecordText("CİHAZ TANIMA") },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                RecordText("CİHAZI TANIMLA SEÇENEĞİ ÇEKTİĞİNİZ FOTOĞRAFI GEMINI’YE GÖNDERİR.",
+                    style = MaterialTheme.typography.bodySmall)
+                OutlinedTextField(
+                    value = apiKey, onValueChange = { apiKey = it }, singleLine = true,
+                    label = { RecordText("GEMINI API ANAHTARI") },
+                    visualTransformation = if (visible) VisualTransformation.None else PasswordVisualTransformation(),
+                    trailingIcon = {
+                        IconButton(onClick = { visible = !visible }) {
+                            Icon(if (visible) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,
+                                if (visible) "ANAHTARI GİZLE" else "ANAHTARI GÖSTER")
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(
+                    value = model, onValueChange = { model = it }, singleLine = true,
+                    label = { RecordText("GEMINI MODELİ") },
+                    placeholder = { Text(SecureSettingsStore.DEFAULT_MODEL) },
+                    modifier = Modifier.fillMaxWidth()
+                )
+                if (apiKey.isNotBlank()) TextButton(onClick = { apiKey = "" }) {
+                    RecordText("ANAHTARI TEMİZLE", color = MaterialTheme.colorScheme.error)
+                }
+                RecordText("DEĞİŞİKLİKLER KAYDETTİĞİNİZDE UYGULANIR.", style = MaterialTheme.typography.labelSmall)
+            }
+        },
+        confirmButton = {
+            Button(onClick = {
+                store.geminiApiKey = apiKey
+                store.geminiModel = model
+                onDismiss()
+            }) { RecordText("KAYDET") }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { RecordText("İPTAL") } }
+    )
 }

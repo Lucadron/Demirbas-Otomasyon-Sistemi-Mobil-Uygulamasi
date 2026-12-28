@@ -162,12 +162,12 @@ fun ExportScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { RecordText("Verileri Dışa Aktar") },
+                title = { RecordText("DIŞA AKTAR VE PAYLAŞ", style = MaterialTheme.typography.titleMedium) },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
                         Icon(
-                            imageVector = Icons.Rounded.Home,
-                            contentDescription = "Ana Sayfa"
+                            imageVector = Icons.Rounded.ArrowBack,
+                            contentDescription = "AYARLARA DÖN"
                         )
                     }
                 }
@@ -180,31 +180,10 @@ fun ExportScreen(
                 .fillMaxSize()
                 .padding(paddingValues)
                 .verticalScroll(rememberScrollState())
-                .padding(24.dp),
+                .padding(16.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            // İkon ve Başlık
-            Icon(
-                imageVector = Icons.Rounded.CloudUpload,
-                contentDescription = null,
-                modifier = Modifier.size(80.dp),
-                tint = MaterialTheme.colorScheme.primary
-            )
-
-            RecordText(
-                text = "Verileri Dışa Aktar",
-                style = MaterialTheme.typography.headlineMedium
-            )
-
-            RecordText(
-                text = "Tüm sayım verilerinizi Excel formatında dışa aktarıp paylaşabilirsiniz.",
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-
-            Spacer(modifier = Modifier.height(16.dp))
-
             // Loading indicator
             if (exportState.isExporting || exportState.isCompressingImages) {
                 Card(
@@ -292,7 +271,7 @@ fun ExportScreen(
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         RecordText(
-                            text = "Barkod Aralığı",
+                            text = "AKTARILACAK KAYITLAR",
                             style = MaterialTheme.typography.titleMedium
                         )
                     }
@@ -334,7 +313,7 @@ fun ExportScreen(
                             )
                         }
                         RecordText(
-                            text = "Örn: 1 - 200 veya 350 - 1000 arasındaki barkodları aktarır",
+                            text = "İLK VE SON BARKOD ARALIĞA DAHİLDİR.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -368,12 +347,10 @@ fun ExportScreen(
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 RecordText(
-                    text = "Excel + Resimler (ZIP)",
+                    text = "EXCEL VE FOTOĞRAFLAR",
                     style = MaterialTheme.typography.titleMedium
                 )
             }
-
-            Spacer(modifier = Modifier.height(12.dp))
 
             // Sadece Excel Butonu
             OutlinedButton(
@@ -401,12 +378,10 @@ fun ExportScreen(
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 RecordText(
-                    text = "Sadece Excel",
+                    text = "KAYITLAR (XLSX)",
                     style = MaterialTheme.typography.titleSmall
                 )
             }
-
-            Spacer(modifier = Modifier.height(8.dp))
 
             // Sadece Resimler Butonu
             OutlinedButton(
@@ -434,82 +409,16 @@ fun ExportScreen(
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 RecordText(
-                    text = "Sadece Resimler (ZIP)",
+                    text = "FOTOĞRAFLAR (ZIP)",
                     style = MaterialTheme.typography.titleSmall
                 )
             }
 
-            // Bilgilendirme kartı
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceVariant
-                )
-            ) {
-                Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            imageVector = Icons.Rounded.Info,
-                            contentDescription = null,
-                            modifier = Modifier.size(20.dp),
-                            tint = MaterialTheme.colorScheme.primary
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        RecordText(
-                            text = "Bilgi",
-                            style = MaterialTheme.typography.titleMedium
-                        )
-                    }
-
-                    RecordText(
-                        text = "• Excel: Seçili barkod aralığındaki kayıtlar (.xlsx)",
-                        style = MaterialTheme.typography.bodyMedium
-                    )
-                    RecordText(
-                        text = "• ZIP: Seçili aralıktaki ürün resimleri sıkıştırılmış",
-                        style = MaterialTheme.typography.bodyMedium
-                    )
-                    RecordText(
-                        text = "• Dosyalar cihazınızda saklanır",
-                        style = MaterialTheme.typography.bodyMedium
-                    )
-                    RecordText(
-                        text = "• WhatsApp, Email, Drive ile paylaşabilirsiniz",
-                        style = MaterialTheme.typography.bodyMedium
-                    )
-                    RecordText(
-                        text = "• ZIP'teki resim adları yalnızca barkod no (örn: 1.jpg, 2.jpg)",
-                        style = MaterialTheme.typography.bodyMedium
-                    )
-                }
-            }
-
-            Spacer(modifier = Modifier.height(8.dp))
-
-            // Geri / İptal butonu
-            OutlinedButton(
-                onClick = onNavigateBack,
-                enabled = !exportState.isExporting && !exportState.isCompressingImages,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(50.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.ArrowBack,
-                    contentDescription = null,
-                    modifier = Modifier.size(20.dp)
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                RecordText(
-                    text = "Geri Dön",
-                    style = MaterialTheme.typography.titleSmall
-                )
-            }
-
-            Spacer(modifier = Modifier.height(8.dp))
+            RecordText(
+                "FOTOĞRAFLAR BARKOD NUMARASIYLA ADLANDIRILIR VE ZIP DOSYASINDA PAYLAŞILIR.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
     }
 }

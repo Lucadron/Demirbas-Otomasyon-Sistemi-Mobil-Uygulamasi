@@ -6,7 +6,7 @@ import android.content.Intent
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Divider
+import com.dosayim.app.ui.components.RecordActions
 import androidx.compose.material.icons.rounded.*
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -341,15 +341,7 @@ private fun CustomerCard(
                     }
                 }
             }
-            Divider(color = colors.outlineVariant)
-            Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp),
-                verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Rounded.PostAdd, null, Modifier.size(22.dp), tint = colors.primary)
-                RecordText("KAYIT EKLE", Modifier.weight(1f).padding(start = 8.dp),
-                    color = colors.primary, style = MaterialTheme.typography.labelLarge)
-                IconButton(onClick = onEdit) { Icon(Icons.Rounded.Edit, "MÜŞTERİ KAYDINI DÜZENLE") }
-                IconButton(onClick = onDelete) { Icon(Icons.Rounded.DeleteOutline, "MÜŞTERİ KAYDINI SİL", tint = colors.error) }
-            }
+            RecordActions(create = true, onOpen = onCreate, onEdit = onEdit, onDelete = onDelete)
         }
     }
 }
